@@ -11,6 +11,36 @@ Paper item              metadata, citationKey, collections
 └─ File: fulltext.md    PDF converted to text (stored attachment, no PDF)
 ```
 
+## Paper IDs
+
+### Primary: citation key
+Format: `<firstauthor>_<year>_<titleword>`, all lowercase, joined by `_` (e.g. `ai_2020_ddlslam`).
+Use it everywhere a paper is referenced: notes, CSVs, file names, prose.
+
+- **firstauthor**: the first author's full surname, letters only. Accents and LaTeX escapes are stripped, and
+  particles and multi-part names are joined: `G\'omez` → `gomez`, `Ul Islam` → `ulislam`, `van Nam` → `vannam`,
+  `García-López` → `garcialopez`.
+- **year**: the 4-digit publication year. Never a day or month.
+- **titleword**: the first title word that isn't a skip word (`a`, `an`, `the`, `towards`), with everything
+  except letters and digits removed.
+  - Hyphens join a word: `DDL-SLAM:` → `ddlslam`, `Real-Time` → `realtime`.
+  - Spaces, colons and en/em dashes end it: `LVIO-Fusion:Tightly…` → `lviofusion`, `LiDAR–Inertial` → `lidar`.
+  - Digits stay: `SLAM2:` → `slam2`, `3D …` → `3d`.
+
+### When two keys would be the same
+1. The paper that already has the key keeps it. Keys never change after they're assigned.
+2. The new paper adds the next non-skip title word: `zhang_2024_realtime` → `zhang_2024_realtimevisual`.
+   Keep adding words until the key is unique.
+3. If the titles are word-for-word identical (e.g. a conference version and a journal version), add
+   `b`, `c`, … to the end instead.
+4. Missing data: use `anon` when there's no author and `nd` when there's no year. Fix the key once, when the
+   data is filled in, and before anything refers to it.
+
+### Secondary: DOI
+Store it lowercase and without the `https://doi.org/` prefix (e.g. `10.1109/access.2020.2991441`).
+Use it to match papers across sources and catch duplicates, because a DOI never collides.
+If a paper's key looks wrong or ambiguous, the DOI decides which paper it is.
+
 ## Rules
 - **Labels go in tags**, not prose. Use one fixed vocabulary.
 - **Short, human-edited text goes in notes.** The first line is a heading naming the note type, which also becomes its title in Zotero.

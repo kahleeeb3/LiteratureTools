@@ -40,6 +40,8 @@ Global flag `--group ID` targets a group library.
   Check `tags` first and reuse the user's existing tag vocabulary/casing instead of inventing near-duplicates.
 - Write commands only touch the exact item keys given: `fresh_items` in `zotkit/client.py` aborts if the
   server returns anything else. Keep that guard in place.
+- Papers are referenced by citation key `<firstauthor>_<year>_<titleword>`, with the DOI as the secondary ID.
+  See [docs/zotero-structure.md](docs/zotero-structure.md#paper-ids) for the edge cases.
 
 ## Code layout
 `zotkit/cli.py` (argparse) → `zotkit/commands/{read,write}.py`. These use `zotkit/client.py`
