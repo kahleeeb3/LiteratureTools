@@ -1,0 +1,29 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python / venv
+__pycache__/
+*.egg-info/
+.venv/
+build/
+dist/
+
+# local Claude Code settings
+.claude/settings.local.json
+
+# local data: exports, converted full text, backups, scratch (may hold paper text, notes or library data)
+exports/
+cache/
+backups/
+*.pdf
+*.csv
+*.bib
+
+# editor / OS junk
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
