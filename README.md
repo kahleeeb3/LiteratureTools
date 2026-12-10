@@ -20,7 +20,7 @@ zotkit talks to the **zotero.org Web API**, so Zotero desktop doesn't need to be
 Everything installs into a virtual environment in the repo (`.venv/`), never into the global Python.
 
 ```
-git clone <this repo> && cd zotkit
+git clone https://github.com/kahleeeb3/LiteratureTools.git && cd LiteratureTools
 python -m venv .venv
 .venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
 pip install -e .
