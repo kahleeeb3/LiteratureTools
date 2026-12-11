@@ -32,7 +32,7 @@ def sha256(path: Path) -> str:
 
 
 def normalize_doi(doi: str | None) -> str:
-    """Lowercase, no https://doi.org/ or doi: prefix, no trailing punctuation (docs/zotero-structure.md)."""
+    """Lowercase, no https://doi.org/ or doi: prefix, no trailing punctuation (docs/paper-ids.md)."""
     doi = (doi or "").strip().lower()
     doi = re.sub(r"^(https?://(dx\.)?doi\.org/|doi:\s*)", "", doi)
     doi = doi.rstrip(".,;:")

@@ -20,6 +20,9 @@ backups/
 *.pdf
 *.csv
 *.bib
+# review files are the audit trail: track them
+!reviews/**/*.csv
+!reviews/**/*.bib
 
 # editor / OS junk
 .vscode/

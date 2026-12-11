@@ -47,6 +47,21 @@ With [uv](https://docs.astral.sh/uv/) instead: `uv venv .venv` and `uv pip insta
 
 Add `--group ID` to any command to work in a group library. Most read commands take `--json`.
 
+## Conventions
+
+How to store knowledge about a paper when you do keep it in Zotero:
+
+- **One item per paper**, with its citation key in the native `citationKey` field
+  ([docs/paper-ids.md](../../docs/paper-ids.md)) and its DOI.
+- **Labels go in tags**, from one fixed vocabulary. Coded labels are manual tags; publisher keywords are automatic tags
+  (Zotero tag type 1), so the two never mix and Zotero's tag selector can hide the keywords.
+- **Short, human-edited text goes in child notes**, whose first line is a heading naming the note type (`Summary`,
+  `Coding`, `Context`); it becomes the note's title in Zotero. A Coding note gives the evidence for each tag: a short
+  quote and its page (`p. 7`, the full text's page marker).
+- **Files stay local.** No PDFs or full text in Zotero storage.
+- Zotero has no edit history like git, and changes reach Zotero desktop on its next sync. Use a group library to
+  share with co-authors.
+
 ## Using it from another project
 
 Add this to that project's `CLAUDE.md`:

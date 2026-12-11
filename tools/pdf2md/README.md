@@ -5,9 +5,8 @@ headings, tables as markdown tables, equations as LaTeX, figure captions, the re
 `<!-- page N -->` marker before every page. It uses [Docling](https://github.com/docling-project/docling) (MIT license)
 on an NVIDIA GPU, or on the CPU.
 
-pdf2md only reads PDFs and writes local files. It needs no Zotero credentials.
-Its output stays local; `zot text KEY --pages 3-5` reads it by the paper's Zotero item
-(see [docs/zotero-structure.md](../../docs/zotero-structure.md#full-text-local)).
+pdf2md only reads PDFs and writes local files. Name each PDF `<citekey>.pdf`; the output is
+`cache/fulltext/<citekey>.md` (format: [docs/paper-ids.md](../../docs/paper-ids.md#full-text)).
 
 ## Setup (once per computer)
 
@@ -42,7 +41,7 @@ Linux driver. The first `convert` downloads Docling's models (a few hundred MB) 
 ## Use
 
 Name each PDF by its citation key (`duives_2013_state.pdf`), because that becomes the file name and the key
-`zot text` looks it up by. Run from the repo root (the default paths are relative to it); `pdf2md` below means
+the full text is found by. Run from the repo root (the default paths are relative to it); `pdf2md` below means
 `tools/pdf2md/.venv/bin/pdf2md` unless the venv is activated:
 
 ```
@@ -99,7 +98,7 @@ than ~1500 characters; longer paragraphs are split at sentence ends, because Cla
 ### Warnings
 | Warning | Meaning / what to do |
 |---|---|
-| `no-doi` | no DOI found in the PDF. Fine if the paper has none; `zot text` then can't cross-check the file against the item's DOI |
+| `no-doi` | no DOI found in the PDF. Fine if the paper has none; the file then can't be cross-checked against the paper's DOI |
 | `low-text-pages:3,7` | pages with almost no text: usually full-page figures. If they're text pages, rerun with `--ocr always` |
 | `glyph-artifacts:N` | N characters the PDF's fonts don't map to text. If the text reads garbled, rerun with `--ocr always` |
 | `formulas-not-decoded:N` | N equations without LaTeX (always the case with `--no-formulas`). Together with `model-errors`, rerun the file with `--force` |

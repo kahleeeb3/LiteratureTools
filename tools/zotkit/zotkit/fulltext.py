@@ -45,7 +45,7 @@ def dump(meta: dict, body: str) -> str:
 
 
 def normalize_doi(doi) -> str:
-    """Lowercase, without the https://doi.org/ or doi: prefix (docs/zotero-structure.md#secondary-doi)."""
+    """Lowercase, without the https://doi.org/ or doi: prefix (docs/paper-ids.md#doi-secondary-id)."""
     doi = (doi or "").strip().lower()
     doi = re.sub(r"^(https?://(dx\.)?doi\.org/|doi:\s*)", "", doi)
     doi = doi.rstrip(".,;:")
