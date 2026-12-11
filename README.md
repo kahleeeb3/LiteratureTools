@@ -1,7 +1,7 @@
 # LiteratureTools
 
 Systematic literature reviews (SLRs) with Claude Code. A set of Claude Code skills in `.claude/skills/` runs a review
-with you one stage at a time: protocol, search queries, title/abstract screening, collecting the full texts, and
+with you one stage at a time: scope, search queries, title/abstract screening, collecting the full texts, and
 full-text screening. Claude drafts, deduplicates and screens; you decide at approval gates. Each review lives in its
 own folder in `reviews/`, tracked in git.
 
@@ -27,7 +27,7 @@ zot search "crowd simulation"         # find papers in your Zotero library
 
 ```
 .claude/skills/    the SLR skills
-reviews/<name>/    one review: protocol, queries, exports, merged.bib, rulebook, screening.csv (in git)
+reviews/<name>/    one review: scope, queries, exports, merged.bib, rulebook, screening.csv (in git)
 pdfs/              the papers, one <citekey>.pdf each, shared by all reviews (git-ignored)
 pdfs/inbox/        downloaded PDFs waiting to be matched to a citation key
 cache/fulltext/    pdf2md's markdown, one <citekey>.md each (git-ignored)

@@ -12,7 +12,7 @@ markdown, and zotkit (`tools/zotkit/`, the `zot` command) is an optional Zotero 
   and git-ignored, shared by all reviews.
 - Quotes and evidence come from the full text: cite the citation key and the page marker (`p. 7`, from
   `<!-- page 7 -->`, which counts PDF pages).
-- Never set `status: approved` in a review file (`protocol.md`, `queries.md`, `rulebook.md`). Only the user does.
+- Never set `status: approved` in a review file (`scope.md`, `queries.md`, `rulebook.md`). Only the user does.
 - Install Python packages only into the root `.venv` (`.venv/bin/python -m pip install ...`; Windows
   `.venv/Scripts/python`), never into the global Python.
 

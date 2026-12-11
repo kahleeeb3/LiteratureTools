@@ -3,12 +3,18 @@
 ## Purpose
 
 I'm building a set of Claude Code skills that run a systematic literature review (SLR) with me, one stage at a time.
-Claude handles the drafting, deduplication, PDF matching and screening work. I make the decisions at defined
-approval gates.
+The goal is an unbiased way of collecting the sources on a topic, usually aimed at a set of research questions. It is
+not about proving a point or filling a particular research gap. Claude handles the drafting, deduplication, PDF
+matching and screening work. I make the decisions at defined approval gates.
 
 We will build and test these skills **one at a time**, using a real review called `pedestrian-modeling`.
 Do not build ahead. For each skill: build it, run it on real data with me, fix what breaks, and only move on
 after I approve.
+
+**This spec is a living document.** It changes often while the skills are being built, as testing shows what works.
+Claude may edit it whenever we agree on a change, and should, so it never falls behind the skills. When it changes,
+check whether skills already built still match it and point out any that don't. Read the current version before
+starting each skill rather than relying on an earlier reading. It will be deleted once all the skills are done.
 
 ## Context
 
@@ -25,7 +31,7 @@ after I approve.
 
 | Step | Who | What happens | Approval gate |
 |---|---|---|---|
-| 1 | Claude + me | Build the review protocol | `protocol.md` |
+| 1 | Claude + me | Define the topic, questions and scope | `scope.md` |
 | 2 | Claude + me | Write the database search queries | `search/queries.md` |
 | (between 2 and 3) | Me | Run the searches, save the `.bib` exports into `search/` | None |
 | 3 | Claude + me | Merge, deduplicate and key the records; screen titles and abstracts; draft the rulebook | `rulebook.md` |
@@ -44,7 +50,7 @@ are **out of scope for now**. Keep the layout compatible with adding them later.
 LiteratureTools/
 ├── reviews/                        # tracked in git
 │   └── pedestrian-modeling/
-│       ├── protocol.md             # skill 1
+│       ├── scope.md                # skill 1
 │       ├── search/
 │       │   ├── queries.md          # skill 2
 │       │   ├── scopus*.bib         # me: raw exports, one or more files, never edited
@@ -62,7 +68,7 @@ LiteratureTools/
 ├── cache/fulltext/<key>.md         # pdf2md output, shared by all reviews, git-ignored
 └── .claude/skills/
     ├── _shared/                    # shared scripts and their tests
-    ├── protocol/
+    ├── start-review/
     ├── search-queries/
     ├── screen-abstracts/
     ├── collect-fulltext/
@@ -75,6 +81,10 @@ PDFs and full text are shared across reviews because a paper has one key everywh
 
 - Each skill is a folder with a `SKILL.md`, plus a `scripts/` folder where it needs deterministic code. Shared code
   (BibTeX parsing, key generation, reading and writing `screening.csv`, PRISMA counts) goes in `.claude/skills/_shared/`.
+  `_shared/common.py` has `repo_root()` and `normalize_doi` (loaded from pdf2md's `meta.py`).
+- **Each skill is self-contained.** This spec will be deleted once the skills are done, so a skill never references
+  it, and skills never reference each other by number or name: each is run on its own. The files in `reviews/<name>/`
+  are the only interface between steps. Each `SKILL.md` restates the rules below that it needs.
 - Scripts run with the repo's root venv: `.venv/bin/python` (Windows: `.venv\Scripts\python`). Prefer the standard
   library. If a package is needed (for example a BibTeX parser, or a PDF text reader for skill 4), install it into
   `.venv` only and list it in `.claude/skills/_shared/requirements.txt`. pdf2md's venv is only for running pdf2md.
@@ -89,7 +99,7 @@ PDFs and full text are shared across reviews because a paper has one key everywh
 
 ## Rules for every skill
 
-1. **Approval gates.** `protocol.md`, `queries.md` and `rulebook.md` start with frontmatter containing
+1. **Approval gates.** `scope.md`, `queries.md` and `rulebook.md` start with frontmatter containing
    `status: draft` or `status: approved`. Only I set `approved`. Never change it yourself. A skill must refuse to
    start (and say why) if the file from the previous step is not `approved`. Any change to an approved file sets it
    back to `draft` first.
@@ -111,38 +121,47 @@ PDFs and full text are shared across reviews because a paper has one key everywh
    `screening.csv` into the conversation; scripts hand out one batch at a time. Screening batches may go to
    subagents, each given the current rulebook.
 9. **Writing style.** Concise. No em dashes.
+10. **Neutral.** Research questions ask what exists or how something is done, never leading ones. Eligibility and
+    screening rules describe what a paper is about: none may depend on a paper's results, conclusions, quality or
+    agreement with a hypothesis. Every exclusion and every limit records why. Options Claude drafts lean inclusive.
 
-## Skill 1: `protocol`
+## Skill 1: `start-review`
 
-**Goal:** a complete, approved `protocol.md` for a new review.
+**Goal:** a complete, approved `scope.md` for a new review.
 
 - Input: the review name and my rough description of the topic.
 - Creates `reviews/<name>/` if it doesn't exist.
 - Interviews me in rounds about:
-  - background and motivation
-  - research questions
-  - scope: population/context, concepts, application domain
-  - date range, languages and document types
+  - topic and purpose (what the sources are for), and whether to follow a reporting methodology such as PRISMA 2020
+    (optional; `None` is fine)
+  - research questions, worded neutrally, with permanent IDs `RQ1`, `RQ2`, ... (a dropped RQ is marked retired, its
+    ID never reused)
+  - scope: population/context, concepts, application domain; each Out item with its reason
+  - date range, languages and document types; each limit with its reason
   - databases (default: Scopus, Web of Science)
-  - known key papers that the search must find (with DOIs where I have them)
-- Drafts `protocol.md`, shows it to me, revises until I approve.
+  - example papers (optional): papers I expect the search to find, a sanity check, not a requirement. Claude never
+    suggests them. `start-review/scripts/doi_lookup.py` checks each DOI at doi.org (CSL JSON) and fills in author, year
+    and title.
+- Drafts `scope.md`, shows it to me, revises until I approve.
 
-`protocol.md` sections: Title, Background, Research questions, Scope (in / out), Eligibility basics
-(years, languages, document types), Databases, Known key papers, Notes.
+`scope.md` frontmatter: `status`, `version`. Sections: Title, Background, Research questions, Scope (in / out),
+Eligibility basics (years, languages, document types), Databases, Example papers, Notes (Methods, Decisions,
+Amendments). The skill fills it from `start-review/template.md`. Changing an approved `scope.md` sets `status: draft`, bumps
+`version` and adds a dated line under Notes > Amendments.
 
-**Done when:** `protocol.md` exists with `status: approved`.
+**Done when:** `scope.md` exists with `status: approved`.
 
 ## Skill 2: `search-queries`
 
 **Goal:** approved, ready-to-paste queries for each database.
 
-- Requires an approved `protocol.md`.
+- Requires an approved `scope.md`.
 - Breaks the research questions into concept blocks (for example: pedestrian, model type, setting).
 - Proposes synonyms, spelling variants and truncation for each block, and asks me to confirm, add or drop terms.
 - Writes database-specific syntax:
   - Scopus `TITLE-ABS-KEY(...)`
   - Web of Science `TS=(...)`
-  - date, language and document-type limits from the protocol
+  - date, language and document-type limits from `scope.md`
 - Explains anything the two databases handle differently.
 - Tells me how to export: BibTeX including abstracts and keywords. An export larger than the database allows in one
   file is split into `scopus_1.bib`, `scopus_2.bib`, `wos_1.bib`, and so on.
@@ -176,12 +195,12 @@ rulebook.
   already keyed there (same DOI) keeps that key, and new keys must not collide with any existing key.
 - Re-running with an added export keeps every existing key and decision; new papers get new rows.
 - Writes `merged.bib` and `dedup_log.csv` (source file, original entry ID, title, kept key, match reason).
-- Reports counts per source, duplicates removed, records with no abstract, and whether each known key paper from
-  `protocol.md` is in `merged.bib`. A missing key paper means the queries need another look (skill 2) before
-  screening starts.
+- Reports counts per source, duplicates removed, records with no abstract, and which example papers from
+  `scope.md` are in `merged.bib`. A missing example paper is flagged for me to judge (it may point at a gap in the
+  queries); it does not block screening.
 
 **Part B: screening**
-- Drafts an initial `rulebook.md` from the protocol before screening starts, and shows it to me.
+- Drafts an initial `rulebook.md` from `scope.md` before screening starts, and shows it to me.
 - Before the full run, screens a calibration sample of about 20 papers (a mix of likely includes, excludes and
   borderline cases) for me to check. Uses my corrections to fix the rulebook first.
 - Screens titles and abstracts in batches (about 25 to 50). Decisions: `include`, `exclude`, `maybe`.
@@ -301,10 +320,10 @@ Rule IDs are permanent. A removed rule is marked retired and its ID is never reu
 ## How we'll develop this
 
 1. Read this spec, `docs/paper-ids.md` and `tools/pdf2md/README.md`, and ask me anything unclear before writing code.
-2. Build skill 1 only. Run it with me to create the real `pedestrian-modeling` protocol.
+2. Build skill 1 only. Run it with me to create the real `pedestrian-modeling` `scope.md`.
 3. Fix issues, then wait for my go-ahead before skill 2. Repeat for each skill.
 4. For skill 3, test Part A on my real exports and show me the dedup report before starting Part B.
 5. For skill 4, test matching on a real batch of downloaded PDFs and show me the proposed matches before moving
    anything the first time.
-6. After each skill works, update this spec (and CLAUDE.md if commands or layout changed) with anything we changed,
-   so the spec always matches the skills.
+6. Keep this spec current: update it (and CLAUDE.md if commands or layout changed) as soon as we agree on a change,
+   not only after a skill works, so the spec always matches the skills.
