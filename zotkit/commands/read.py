@@ -5,7 +5,7 @@ import json
 
 from pyzotero import errors as ze
 
-from zotkit import config
+from zotkit import config, fulltext
 from zotkit.client import client, key_info, library
 from zotkit.config import die, note
 from zotkit.format import print_items, tag_names, top_level, trunc
@@ -106,19 +106,40 @@ def cmd_show(args):
         print()
 
 
+def print_capped(text: str, max_chars: int, hint: str = ""):
+    print(text[:max_chars])
+    if len(text) > max_chars:
+        note(f"(truncated: {len(text)} chars total; use --max-chars{hint})")
+
+
 def cmd_text(args):
+    """Full text of a paper: pdf2md's local <citekey>.md, else the text Zotero indexed from a PDF/HTML attachment."""
     z = client(args)
     d = z.item(args.key)["data"]
-    if d.get("itemType") == "attachment":
-        att_keys = [args.key]
-    else:
-        kids = z.children(args.key)
-        att_keys = [c["key"] for c in kids if c["data"].get("itemType") == "attachment"
-                    and c["data"].get("contentType") in ("application/pdf", "text/html", "application/epub+zip")]
-        pdfs = {c["key"] for c in kids if c["data"].get("contentType") == "application/pdf"}
-        att_keys.sort(key=lambda k: 0 if k in pdfs else 1)
+    path = config.FULLTEXT_DIR / f"{d['citationKey']}.md" if d.get("citationKey") else None
+    if path and path.exists():
+        text = path.read_text(encoding="utf-8")
+        file_doi = fulltext.normalize_doi(fulltext.parse(text)[0].get("doi"))
+        item_doi = fulltext.normalize_doi(d.get("DOI"))
+        if file_doi and item_doi and file_doi != item_doi:
+            die(f"{path} has DOI {file_doi} but {args.key} has {item_doi}: the file belongs to another paper")
+        if args.pages:
+            try:
+                text = fulltext.slice_pages(text, args.pages)
+            except ValueError as e:
+                die(f"{args.key}: {e}")
+        print_capped(text, args.max_chars, " or --pages")
+        return
+    where = path or "the item has no citation key"
+    if args.pages:
+        die(f"no local full text for {args.key} ({where}), so --pages can't be used; convert its PDF with pdf2md")
+    kids = [{"key": args.key, "data": d}] if d.get("itemType") == "attachment" else z.children(args.key)
+    att_keys = [c["key"] for c in kids if c["data"].get("itemType") == "attachment"
+                and c["data"].get("contentType") in ("application/pdf", "text/html", "application/epub+zip")]
+    pdfs = {c["key"] for c in kids if c["data"].get("contentType") == "application/pdf"}
+    att_keys.sort(key=lambda k: 0 if k in pdfs else 1)
     if not att_keys:
-        die(f"{args.key} has no PDF/HTML attachment")
+        die(f"no full text for {args.key}: no local file ({where}) and no PDF/HTML attachment in Zotero")
     for k in att_keys:
         try:
             ft = z.fulltext_item(k)
@@ -126,9 +147,7 @@ def cmd_text(args):
             continue
         content = ft.get("content", "") if isinstance(ft, dict) else str(ft)
         if content:
-            print(content[: args.max_chars])
-            if len(content) > args.max_chars:
-                note(f"(truncated: {len(content)} chars total; use --max-chars)")
+            print_capped(content, args.max_chars)
             return
     die(f"no indexed full text for {args.key} (Zotero may not have indexed or synced the PDF yet)")
 

@@ -51,6 +51,10 @@ def client(args):
     if _client is None:
         lib_id, lib_type = library(args)
         _client = zotero.Zotero(lib_id, lib_type, api_key())
+        # Attachments now carry `lastRead` (when Zotero last opened them), which pyzotero 1.18's field check doesn't
+        # know: any edit of an attachment failed with InvalidItemFieldsError. temp_keys is the set of extra fields
+        # that check accepts; update_items still sends the field back unchanged.
+        _client.temp_keys.add("lastRead")
     return _client
 
 

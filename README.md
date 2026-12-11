@@ -36,6 +36,19 @@ cp .env.example .env
 
 `.venv\Scripts\python -m zotkit ...` works the same as `zot ...`.
 
+## Converting PDFs (pdf2md)
+
+`pdf2md/` turns PDFs into markdown Claude reads well (step 1 above). It runs Docling on an NVIDIA GPU, has its own
+virtual environment because of PyTorch, and needs no Zotero credentials. Setup and options: [pdf2md/README.md](pdf2md/README.md).
+
+```
+pdf2md convert pdfs/                  # -> cache/fulltext/<citekey>.md
+zot text KEY --pages 3-5              # read pages of a paper's local markdown
+```
+
+The markdown and the PDFs stay local; Zotero holds the metadata, notes and tags
+([docs/zotero-structure.md](docs/zotero-structure.md#full-text-local)).
+
 ## Commands
 
 | Read | |
@@ -44,7 +57,7 @@ cp .env.example .env
 | `zot search "query" [--tag T] [--collection KEY] [--fulltext]` | find papers |
 | `zot list [--tag T] [--collection KEY] [--untagged] [--all]` | list papers |
 | `zot show KEY...` | metadata, abstract, tags, notes and attachments |
-| `zot text KEY` | indexed PDF full text |
+| `zot text KEY [--pages 3-5]` | full text: the paper's local `cache/fulltext/<citekey>.md`, else the PDF text Zotero indexed |
 | `zot collections` / `zot tags` | collection tree / tags with counts |
 
 | Write (all take `--dry-run`) | |
@@ -75,13 +88,16 @@ zotkit/            the package
   config.py        settings (.env / environment)
   client.py        Web API client and the guarded fetch/edit/save cycle
   format.py        output formatting
+  fulltext.py      the full-text markdown file: front matter, page slicing
   commands/        read.py, write.py
+pdf2md/            PDF -> markdown converter (own pyproject and venv; see pdf2md/README.md)
+tests/             zotkit tests (pytest)
 docs/              design notes (zotero-structure.md: how paper knowledge is stored)
 ```
 
 ## Roadmap
 
-- PDF→text conversion, stored as a `fulltext.md` attachment on each paper.
-- Storage conventions from [docs/zotero-structure.md](docs/zotero-structure.md): tags for codes, and labelled Summary/Coding/Context notes.
+- Storage conventions from [docs/zotero-structure.md](docs/zotero-structure.md): labelled Summary/Coding/Context notes,
+  and migrating the existing notes and keyword tags to them.
 - Look papers up by citation key, not only by Zotero item key.
-- Export a collection to a local folder of markdown files for fast cross-paper searching.
+- Export a collection's notes and tags to local markdown files, next to the full text, for fast cross-paper searching.

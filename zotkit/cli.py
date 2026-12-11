@@ -51,8 +51,11 @@ def build_parser() -> argparse.ArgumentParser:
     sp = add("show", read.cmd_show, "full metadata for one or more items")
     sp.add_argument("keys", nargs="+")
 
-    sp = add("text", read.cmd_text, "indexed full text of an item's PDF", json_=False)
+    sp = add("text", read.cmd_text, "full text of a paper: the local cache/fulltext/<citekey>.md from pdf2md, "
+             "else the PDF text Zotero indexed",
+             json_=False)
     sp.add_argument("key")
+    sp.add_argument("--pages", help="PDF page or range, e.g. 3 or 3-5 (local markdown only)")
     sp.add_argument("--max-chars", type=int, default=20000)
 
     add("collections", read.cmd_collections, "collection tree with keys")

@@ -3,13 +3,14 @@
 One Zotero item per paper. The **citation key** (e.g. `ai_2020_ddlslam`) is the ID used everywhere.
 
 ```
-Paper item              metadata, citationKey, collections
-├─ Tags                 coded labels: Dynamic, Semantic-Geometric, …
-├─ Note: Summary        short prose, first line = label
-├─ Note: Coding         rationale / evidence for the tags
-├─ Note: Context        how the paper fits the bigger picture
-└─ File: fulltext.md    PDF converted to text (stored attachment, no PDF)
+Paper item                  metadata, citationKey field, DOI, collections
+├─ Tags                     coded labels: Dynamic, Semantic-Geometric, …
+├─ Note: Summary            short prose, first line = heading
+├─ Note: Coding             rationale and evidence for the tags (quotes with page numbers)
+└─ Note: Context            how the paper fits the bigger picture
 ```
+Zotero holds no files. The full text and the PDF of each paper are local files named by citation key
+([below](#full-text-local)).
 
 ## Paper IDs
 
@@ -41,17 +42,74 @@ Store it lowercase and without the `https://doi.org/` prefix (e.g. `10.1109/acce
 Use it to match papers across sources and catch duplicates, because a DOI never collides.
 If a paper's key looks wrong or ambiguous, the DOI decides which paper it is.
 
+## Where things live
+| What | Where | Why |
+|---|---|---|
+| Metadata, citation key, DOI | the item's fields (`citationKey` is a native field) | synced; the one source of truth |
+| Coded labels | tags | cheap to filter (`zot list --tag`) |
+| Summary, Coding, Context | child notes | short, human-edited, visible in Zotero |
+| Full text | `cache/fulltext/<citekey>.md`, local | long, machine-made; Claude searches all papers at once and reads pages |
+| PDFs | a local folder, one `<citekey>.pdf` per paper | pdf2md's input, and the original for figures and exact equations |
+| Docling JSON | `cache/fulltext/_docling/` | lets `pdf2md render` rebuild the markdown without the GPU |
+
+## Full text (local)
+Made by `pdf2md convert` into `cache/fulltext/` (git-ignored). Read with grep and Claude's file tools, or
+`zot text KEY --pages 3-5`, which finds the file by the item's citation key and checks that its DOI matches.
+
+- **Name.** `<citekey>.md`, the same stem as the PDF.
+- **Front matter.** YAML whose values are all JSON (so a ten-line parser reads it), written by pdf2md:
+  ```
+  ---
+  citekey: "duives_2013_state"
+  doi: "10.1016/j.trc.2013.02.005"
+  title: "State-of-the-art crowd motion simulation models"
+  pages: 17
+  source_pdf: "duives_2013_state.pdf"
+  source_sha256: "…"
+  converter: "pdf2md 0.1.0 / docling 2.158.0 (formulas=on, ocr=regions)"
+  converted: "2026-12-11"
+  warnings: []
+  ---
+  ```
+  `source_sha256` shows whether the text matches a given PDF. `warnings` lists what to double-check
+  ([pdf2md/README.md](../pdf2md/README.md#warnings)).
+- **Body.** `# Title`, then a `<!-- page N -->` line before each PDF page (N counts the file's pages, not the printed
+  page numbers). Headings at their real depth (`2.1` → `###`), tables as markdown tables, display equations as
+  `$$ LaTeX $$`, figure captions without the images, and the reference list. No line is longer than ~1500 characters.
+- **Why not in Zotero.** Claude works faster and better on local files: one grep searches every paper and returns the
+  matching lines with their page markers, and a quote can be checked against the PDF page. Through Zotero each paper is
+  a separate download, and its full-text search only says which papers match.
+- **Other computers.** The folder isn't in git. Copy or sync it together with the PDFs, or rebuild it there with
+  pdf2md (`pdf2md render` needs only the `_docling/` folder, no GPU).
+- **Size.** About 100 KB per paper: 4 MB for the 39 Pedestrian papers.
+
 ## Rules
 - **Labels go in tags**, not prose. Use one fixed vocabulary.
-- **Short, human-edited text goes in notes.** The first line is a heading naming the note type, which also becomes its title in Zotero.
-- **Long machine-generated text goes in files.** `fulltext.md` is too big for a note. As a file, Claude can read it in parts.
-- **No PDFs in Zotero storage.** The text file replaces them (≈10 MB for 178 papers).
+- **Coded labels are manual tags; publisher keywords are automatic tags** (Zotero tag type 1). Then the two never mix,
+  and Zotero's tag selector can hide the keywords.
+- **Short, human-edited text goes in notes.** The first line is a heading naming the note type, which also becomes its
+  title in Zotero. A Coding note gives the evidence for each tag: a short quote and its page (`p. 7`, the page marker).
+- **Files stay local.** No PDFs or full text in Zotero storage; both live in folders named by citation key.
+
+## Adding papers
+1. Put the PDFs in a folder, each named `<citekey>.pdf` after the item's `citationKey`.
+2. On a computer with a GPU: `pdf2md convert <folder>` → `cache/fulltext/`. Look at the warnings it prints.
+3. Check one: `zot text KEY --pages 1` prints the file's first page if its name matches the item's citation key and
+   its DOI agrees with the item's.
 
 ## How Claude uses it
-1. Tags and search narrow down the papers (cheap).
+1. Tags and search narrow down the papers (cheap): `zot list --tag …`, `zot search "…"`.
 2. Read the Summary and Coding notes (small).
-3. Open `fulltext.md` only when detail is needed.
-4. For cross-paper questions, export one `.md` per paper to a git-ignored folder and grep it. The export is a disposable cache, not the source of truth.
+3. For the paper's own words, use the local full text: `grep -n "…" cache/fulltext/*.md` across papers, then
+   `zot text KEY --pages 3-5` (or read the file) for detail. Quote with the citation key and page; check the PDF page
+   when exact wording, an equation or a figure matters.
+4. Write results back to Zotero: summaries and evidence as notes (`zot add-notes`), labels as tags (`zot tag`), with
+   a dry run first for bulk changes.
+
+## Not migrated yet
+These existing data don't follow the rules above. Both are bulk changes: dry-run first, apply only after confirmation.
+- The 255 one-sentence summary notes in Localization SLR have no `Summary` heading line.
+- The Pedestrian keyword tags are manual tags with mixed casing (`Crowd simulation` / `crowd simulation`).
 
 ## Caveats
 - No edit history like git: the export doubles as a snapshot.

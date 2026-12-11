@@ -10,6 +10,9 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["pyzotero>=1.18"]
 
+[project.optional-dependencies]
+dev = ["pytest"]
+
 [project.scripts]
 zot = "zotkit.cli:main"
 
