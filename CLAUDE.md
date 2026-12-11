@@ -1,12 +1,17 @@
-# zotkit
+# LiteratureTools
 
+Literature reviews with Claude Code, with the knowledge about each paper kept in Zotero. The helper tools live in
+`tools/`: zotkit (`tools/zotkit/`, the `zot` command) and pdf2md (`tools/pdf2md/`). They support the review work and
+are not its focus.
+
+## Zotero (zotkit)
 All Zotero access goes through the `zot` command. It uses the zotero.org Web API via pyzotero.
 Never edit `zotero.sqlite` directly.
 
-- zotkit is installed in the repo's virtual environment. Run it as `.venv/Scripts/zot ...` (or `.venv/Scripts/python -m zotkit ...`;
+- zotkit is installed (editable, from `tools/zotkit`) in the repo's root virtual environment. Run it as `.venv/Scripts/zot ...` (or `.venv/Scripts/python -m zotkit ...`;
   on Linux/macOS `.venv/bin/zot`). The commands below write `zot` for short.
 - Install Python packages only into `.venv` (`.venv/Scripts/python -m pip install ...`), never into the global Python.
-  When you add a dependency, put it in `pyproject.toml`.
+  When you add a zotkit dependency, put it in `tools/zotkit/pyproject.toml`.
 
 - Credentials: `ZOTERO_API_KEY` (plus optional `ZOTERO_USER_ID` and `ZOTERO_GROUP_ID`) from the environment or the repo's `.env`.
   Never print the contents of `.env`.
@@ -34,12 +39,13 @@ zot trash KEY... [--any-type] [--dry-run]   # move to Zotero Trash (notes only b
 Global flag `--group ID` targets a group library.
 
 ## pdf2md (PDF → markdown)
-`pdf2md/` is a separate tool with its own venv (`pdf2md/.venv`, Python 3.12, PyTorch + Docling). Never install its
-dependencies into the root `.venv`. Setup and options: [pdf2md/README.md](pdf2md/README.md).
+`tools/pdf2md/` is a separate tool with its own venv (`tools/pdf2md/.venv`, Python 3.12, PyTorch + Docling). Never
+install its dependencies into the root `.venv`. Setup and options: [tools/pdf2md/README.md](tools/pdf2md/README.md).
+Run it from the repo root (its paths are relative to the working directory).
 ```
-pdf2md/.venv/bin/pdf2md convert pdfs/      # -> cache/fulltext/<stem>.md (Windows: pdf2md\.venv\Scripts\pdf2md)
-pdf2md/.venv/bin/pdf2md render             # rebuild .md from saved Docling JSON, no GPU
-pdf2md/.venv/bin/pdf2md doctor             # GPU / CUDA check
+tools/pdf2md/.venv/bin/pdf2md convert pdfs/   # -> cache/fulltext/<stem>.md (Windows: tools\pdf2md\.venv\Scripts\pdf2md)
+tools/pdf2md/.venv/bin/pdf2md render          # rebuild .md from saved Docling JSON, no GPU
+tools/pdf2md/.venv/bin/pdf2md doctor          # GPU / CUDA check
 ```
 Full text stays local: `cache/fulltext/<citekey>.md` (grep it across papers; `zot text KEY --pages A-B` reads pages).
 Zotero holds metadata, notes and coding tags only: never upload full text or PDFs to it.
@@ -49,7 +55,7 @@ Zotero holds metadata, notes and coding tags only: never upload full text or PDF
   show the user the result, and apply only after they confirm.
 - When tagging by topic, base decisions on `show` (abstract) or `text` (full text), not titles alone.
   Check `tags` first and reuse the user's existing tag vocabulary/casing instead of inventing near-duplicates.
-- Write commands only touch the exact item keys given: `fresh_items` in `zotkit/client.py` aborts if the
+- Write commands only touch the exact item keys given: `fresh_items` in `tools/zotkit/zotkit/client.py` aborts if the
   server returns anything else. Keep that guard in place.
 - Quotes and coding evidence come from the full text: cite the citation key and the page marker (`p. 7`).
   `zot text` refuses a local file whose DOI disagrees with the item's: fix the cause, don't work around it.
@@ -57,7 +63,14 @@ Zotero holds metadata, notes and coding tags only: never upload full text or PDF
   See [docs/zotero-structure.md](docs/zotero-structure.md#paper-ids) for the edge cases.
 
 ## Code layout
-`zotkit/cli.py` (argparse) → `zotkit/commands/{read,write}.py`. These use `zotkit/client.py`
-(`client`, `fresh_items`, `apply_edits`), `zotkit/config.py` (settings), `zotkit/format.py` and
-`zotkit/fulltext.py` (front matter and page markers of the full-text file, shared with `pdf2md/src/pdf2md/meta.py`).
+zotkit's package is `tools/zotkit/zotkit/`: `cli.py` (argparse) → `commands/{read,write}.py`. These use `client.py`
+(`client`, `fresh_items`, `apply_edits`), `config.py` (settings; finds the repo root, `.env` and `cache/fulltext/`
+from its own path), `format.py` and `fulltext.py` (front matter and page markers of the full-text file, shared with
+`tools/pdf2md/src/pdf2md/meta.py`).
 To add a command, write a `cmd_*` function in the right commands module and register it in `cli.build_parser()`.
+
+Tests, from the repo root:
+```
+.venv/bin/python -m pytest tools/zotkit/tests                 # zotkit, incl. the pdf2md front-matter contract
+tools/pdf2md/.venv/bin/python -m pytest tools/pdf2md/tests    # pdf2md (no models loaded)
+```

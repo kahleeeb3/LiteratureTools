@@ -49,7 +49,7 @@ def normalize_doi(doi) -> str:
     doi = (doi or "").strip().lower()
     doi = re.sub(r"^(https?://(dx\.)?doi\.org/|doi:\s*)", "", doi)
     doi = doi.rstrip(".,;:")
-    # drop a closing bracket that isn't part of the DOI; keep balanced ones like 16(4)6 (same as pdf2md/meta.py)
+    # drop a closing bracket that isn't part of the DOI; keep balanced ones like 16(4)6 (same as pdf2md's meta.py)
     while doi and doi[-1] in ")]" and doi.count(doi[-1]) > doi.count("(" if doi[-1] == ")" else "["):
         doi = doi[:-1].rstrip(".,;:")
     return doi

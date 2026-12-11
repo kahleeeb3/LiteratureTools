@@ -1,6 +1,6 @@
 """zot - read and edit a Zotero library through the zotero.org Web API.
 
-Settings come from environment variables or the .env file in the zotkit repo:
+Settings come from environment variables or the .env file at the repo root:
   ZOTERO_API_KEY   required (https://www.zotero.org/settings/keys/new)
   ZOTERO_USER_ID   optional; looked up from the key when missing
   ZOTERO_GROUP_ID  optional; default group library (same as --group)

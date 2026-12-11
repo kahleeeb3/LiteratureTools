@@ -7,11 +7,11 @@ on an NVIDIA GPU, or on the CPU.
 
 pdf2md only reads PDFs and writes local files. It needs no Zotero credentials.
 Its output stays local; `zot text KEY --pages 3-5` reads it by the paper's Zotero item
-(see [docs/zotero-structure.md](../docs/zotero-structure.md#full-text-local)).
+(see [docs/zotero-structure.md](../../docs/zotero-structure.md#full-text-local)).
 
 ## Setup (once per computer)
 
-pdf2md has its own virtual environment, `pdf2md/.venv`, because PyTorch and the models take several GB and zotkit
+pdf2md has its own virtual environment, `tools/pdf2md/.venv`, because PyTorch and the models take several GB and zotkit
 shouldn't carry them. It uses [uv](https://docs.astral.sh/uv/), which also fetches Python 3.12 (ML packages support
 it well) and the PyTorch build that matches your NVIDIA driver.
 
@@ -19,10 +19,10 @@ Linux / WSL (e.g. the GTX 1660 Ti machine):
 ```
 curl -LsSf https://astral.sh/uv/install.sh | sh
 cd LiteratureTools
-uv venv pdf2md/.venv --python 3.12
+uv venv tools/pdf2md/.venv --python 3.12
 export PATH="$PATH:/usr/lib/wsl/lib"     # WSL only: lets uv find nvidia-smi and pick the CUDA build
-uv pip install --python pdf2md/.venv -e "pdf2md[dev]" --torch-backend=auto
-pdf2md/.venv/bin/pdf2md doctor
+uv pip install --python tools/pdf2md/.venv -e "tools/pdf2md[dev]" --torch-backend=auto
+tools/pdf2md/.venv/bin/pdf2md doctor
 ```
 If `doctor` reports a `+cpu` torch, uv didn't see the GPU. Reinstall with
 `--torch-backend=auto --reinstall-package torch --reinstall-package torchvision` once `nvidia-smi` runs.
@@ -31,9 +31,9 @@ Windows (e.g. the RTX 3060 machine), in PowerShell:
 ```
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 cd LiteratureTools
-uv venv pdf2md\.venv --python 3.12
-uv pip install --python pdf2md\.venv -e "pdf2md[dev]" --torch-backend=auto
-pdf2md\.venv\Scripts\pdf2md doctor
+uv venv tools\pdf2md\.venv --python 3.12
+uv pip install --python tools\pdf2md\.venv -e "tools\pdf2md[dev]" --torch-backend=auto
+tools\pdf2md\.venv\Scripts\pdf2md doctor
 ```
 
 `doctor` should show `CUDA available` and your GPU. Under WSL the Windows NVIDIA driver provides CUDA; don't install a
@@ -42,7 +42,8 @@ Linux driver. The first `convert` downloads Docling's models (a few hundred MB) 
 ## Use
 
 Name each PDF by its citation key (`duives_2013_state.pdf`), because that becomes the file name and the key
-`zot text` looks it up by. Run from the repo root:
+`zot text` looks it up by. Run from the repo root (the default paths are relative to it); `pdf2md` below means
+`tools/pdf2md/.venv/bin/pdf2md` unless the venv is activated:
 
 ```
 pdf2md convert pdfs/                       # every PDF in the folder -> cache/fulltext/
@@ -139,5 +140,6 @@ The first run in a session also loads the models (~15 s). An RTX 3060 (12 GB) ge
 
 In `src/pdf2md/`: `cli.py` (argparse) → `convert.py` (Docling settings, OCR decision, manifest) → `render.py` (markdown, page markers,
 cleanup; paragraphs that Docling merged across a page break are split back at the break) with `meta.py` (DOI, title, front matter) and `quality.py` (warnings). `render.py`, `meta.py` and
-`quality.py` load no models; their tests run in seconds: `pdf2md/.venv/bin/python -m pytest pdf2md/tests`.
-The front-matter format is shared with `zotkit/fulltext.py`; `tests/test_pdf2md_contract.py` checks they agree.
+`quality.py` load no models; their tests run in seconds: `tools/pdf2md/.venv/bin/python -m pytest tools/pdf2md/tests`.
+The front-matter format is shared with `tools/zotkit/zotkit/fulltext.py`; `tools/zotkit/tests/test_pdf2md_contract.py`
+checks they agree.

@@ -5,7 +5,7 @@ import os
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[3]  # tools/zotkit/zotkit/config.py -> repo root
 ENV_PATH = REPO_ROOT / ".env"
 FULLTEXT_DIR = REPO_ROOT / "cache" / "fulltext"  # pdf2md's <citekey>.md files (docs/zotero-structure.md#full-text-local)
 KEY_URL = "https://www.zotero.org/settings/keys/new"

@@ -1,10 +1,10 @@
-"""pdf2md writes the front matter and zotkit reads it: check the two agree (pdf2md/src/pdf2md/meta.py is stdlib-only)."""
+"""pdf2md writes the front matter and zotkit reads it: check the two agree (tools/pdf2md/src/pdf2md/meta.py is stdlib-only)."""
 import importlib.util
 from pathlib import Path
 
 from zotkit import fulltext
 
-META = Path(__file__).resolve().parent.parent / "pdf2md" / "src" / "pdf2md" / "meta.py"
+META = Path(__file__).resolve().parents[2] / "pdf2md" / "src" / "pdf2md" / "meta.py"  # tools/pdf2md/src/pdf2md/meta.py
 
 
 def load_pdf2md_meta():

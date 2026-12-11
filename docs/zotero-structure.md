@@ -72,7 +72,7 @@ Made by `pdf2md convert` into `cache/fulltext/` (git-ignored). Read with grep an
   ---
   ```
   `source_sha256` shows whether the text matches a given PDF. `warnings` lists what to double-check
-  ([pdf2md/README.md](../pdf2md/README.md#warnings)).
+  ([tools/pdf2md/README.md](../tools/pdf2md/README.md#warnings)).
 - **Body.** `# Title`, then a `<!-- page N -->` line before each PDF page (N counts the file's pages, not the printed
   page numbers). Headings at their real depth (`2.1` → `###`), tables as markdown tables, display equations as
   `$$ LaTeX $$`, figure captions without the images, and the reference list. No line is longer than ~1500 characters.

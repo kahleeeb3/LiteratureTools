@@ -1,7 +1,7 @@
 """Paper identity and provenance: DOI, title, sha256, and the front-matter block.
 
 The front matter is YAML whose values are all JSON (strings quoted), so zotkit can parse it without a YAML library.
-Keep this format in step with zotkit/fulltext.py.
+Keep this format in step with tools/zotkit/zotkit/fulltext.py.
 """
 from __future__ import annotations
 
