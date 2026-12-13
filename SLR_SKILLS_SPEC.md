@@ -54,7 +54,8 @@ LiteratureTools/
 │       ├── scope.md                # skill 1: the decisions (what later skills read)
 │       ├── scope-log.md            # skill 1: interview answers and amendments
 │       ├── search/
-│       │   ├── queries.md          # skill 2
+│       │   ├── queries.md          # skill 2: current queries (what later skills read)
+│       │   ├── queries-log.md      # skill 2: term decisions and superseded query versions
 │       │   ├── scopus*.bib         # me: raw exports, one or more files, never edited
 │       │   ├── wos*.bib            # me: raw exports, one or more files, never edited
 │       │   ├── ieee*.bib           # me: likewise for each other database (prefix from queries.md)
@@ -166,8 +167,14 @@ Eligibility basics (years, languages, document types), Databases, Example papers
 **Goal:** approved, ready-to-paste queries for each database.
 
 - Requires an approved `scope.md`.
-- Breaks the research questions into concept blocks (for example: pedestrian, model type, setting).
-- Proposes synonyms, spelling variants and truncation for each block, and asks me to confirm, add or drop terms.
+- Breaks the research questions into concept blocks (for example: pedestrian, model type, setting). Few blocks,
+  because each one cuts recall; a concept papers often leave unnamed is left to screening. An In item the main
+  blocks can't reach gets its own line of blocks, joined with OR.
+- Proposes synonyms, spelling variants and truncation for each block (grouped, since a question has at most 4
+  options), and asks me to confirm, add or drop terms. No result or quality words as terms.
+- Syntax and export facts come from `search-queries/databases.md`, built from the vendors' help pages, each fact
+  tagged by how well it is confirmed (`[read]`, `[summary]`, `[secondary]`, `[unverified]`). Unverified facts are
+  pointed out for me to check in the database; what I confirm is written back with the date.
 - Writes a query in each database's own syntax for every database `scope.md` lists:
   - Scopus `TITLE-ABS-KEY(...)`
   - Web of Science `TS=(...)`
@@ -184,12 +191,23 @@ Eligibility basics (years, languages, document types), Databases, Example papers
 - Tells me how to export from each database: BibTeX including abstracts and keywords, saved under that database's file
   prefix (`scopus`, `wos`, `ieee`, ...). An export larger than the database allows in one file is split into
   `scopus_1.bib`, `scopus_2.bib`, `wos_1.bib`, and so on.
-- If I report hit counts that are too high or too low, revises the queries, and when the queries alone can't fix it,
-  suggests a scope amendment (which sets `status: draft` until I approve again). Every version is kept.
+- Out-of-scope items never become terms. A topic `NOT` is offered only when hits are too high, with its risk stated,
+  and used only if I pick it.
+- `search-queries/scripts/check_queries.py reviews/<name>` checks the file mechanically (brackets and quotes, every
+  block term in every query or listed under the section's term differences, sections and prefixes against
+  `scope.md`, field tags, `NOT`, wildcard stems, IEEE Xplore limits). Claude writes the queries; the script is re-run
+  after every change.
+- If I report hit counts that are too high or too low, offers diagnostic searches (one block left out, a broad term
+  alone), revises the queries, and when the queries alone can't fix it, suggests a scope amendment (which sets
+  `status: draft` until I approve again). Every version is kept.
 
-`queries.md` format: frontmatter `status`. A concept-block table. One section per database with its export file
-prefix, the final query in a code block, and any limit the query couldn't express. A run log table (database, date
-run, hit count, query version) that I fill in or ask you to fill in.
+`queries.md` format: frontmatter `status`, `version` (the query version; bumped when a query that has been run, or an
+approved file, changes). `Built from scope.md version N`. A concept-block table (terms in backticks, `; `-separated).
+How the databases differ. One section per database, headed as `scope.md` names it, with its export file prefix, the
+query in a code block (or several, when a limit needs separate searches), limits in the query, filters to set in the
+interface, limits left to screening, term differences, and an example-paper check. Export steps. A run log table
+(database, date run, hit count, query version) that I fill in or ask you to fill in. `queries-log.md` holds my answers
+(Decisions) and the full text of every superseded version (Versions).
 
 **Done when:** `queries.md` has `status: approved`. I then run the searches and add the `.bib` files.
 
