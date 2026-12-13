@@ -42,12 +42,5 @@ reason to look at the search, not a requirement. They illustrate the topic; they
 |---|---|---|---|---|
 | <surname> | <year> | <title> | <doi, lowercase, no https://doi.org/> | <doi.org YYYY-MM-DD, or "no DOI"> |
 
-## Notes
-### Methods
+## Methods
 <Methodology followed (e.g. PRISMA 2020), or "None", as the user chose.>
-
-### Decisions
-- <YYYY-MM-DD>: <question> -> <answer>
-
-### Amendments
-None.

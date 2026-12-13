@@ -7,9 +7,9 @@ The goal is an unbiased way of collecting the sources on a topic, usually aimed 
 not about proving a point or filling a particular research gap. Claude handles the drafting, deduplication, PDF
 matching and screening work. I make the decisions at defined approval gates.
 
-We will build and test these skills **one at a time**, using a real review called `pedestrian-modeling`.
-Do not build ahead. For each skill: build it, run it on real data with me, fix what breaks, and only move on
-after I approve.
+We will build and test these skills **one at a time**, on a real review of mine. The skills are standalone: they
+never name or depend on the review used to test them, and neither does this spec. Do not build ahead. For each
+skill: build it, run it on real data with me, fix what breaks, and only move on after I approve.
 
 **This spec is a living document.** It changes often while the skills are being built, as testing shows what works.
 Claude may edit it whenever we agree on a change, and should, so it never falls behind the skills. When it changes,
@@ -20,7 +20,8 @@ starting each skill rather than relying on an earlier reading. It will be delete
 
 - I'm a PhD student in Building Construction. I run SLRs often, on different topics, so nothing in a skill may be
   specific to one review.
-- I search Scopus and Web of Science myself and supply the `.bib` exports. I download the full-text PDFs myself.
+- I run the searches myself in the databases `scope.md` lists (Scopus and Web of Science by default, sometimes others
+  such as IEEE Xplore) and supply the `.bib` exports. I download the full-text PDFs myself.
 - The skills live in this repo, `LiteratureTools`. Its tools:
   - `tools/pdf2md/` converts PDFs to markdown with a `<!-- page N -->` marker before every page and the paper's DOI
     in the front matter. It has its own venv and is fast only on a GPU. See `tools/pdf2md/README.md`.
@@ -49,12 +50,14 @@ are **out of scope for now**. Keep the layout compatible with adding them later.
 ```
 LiteratureTools/
 ├── reviews/                        # tracked in git
-│   └── pedestrian-modeling/
-│       ├── scope.md                # skill 1
+│   └── <name>/
+│       ├── scope.md                # skill 1: the decisions (what later skills read)
+│       ├── scope-log.md            # skill 1: interview answers and amendments
 │       ├── search/
 │       │   ├── queries.md          # skill 2
 │       │   ├── scopus*.bib         # me: raw exports, one or more files, never edited
 │       │   ├── wos*.bib            # me: raw exports, one or more files, never edited
+│       │   ├── ieee*.bib           # me: likewise for each other database (prefix from queries.md)
 │       │   ├── merged.bib          # skill 3
 │       │   └── dedup_log.csv       # skill 3
 │       ├── rulebook.md             # skill 3 drafts, skill 5 finalizes
@@ -121,7 +124,9 @@ PDFs and full text are shared across reviews because a paper has one key everywh
    `screening.csv` into the conversation; scripts hand out one batch at a time. Screening batches may go to
    subagents, each given the current rulebook.
 9. **Writing style.** Concise. No em dashes.
-10. **Neutral.** Research questions ask what exists or how something is done, never leading ones. Eligibility and
+10. **Read `scope.md`, not its log.** Later skills take the scope from `scope.md`. `scope-log.md` is history: open it
+    only when the reason behind a scope item matters.
+11. **Neutral.** Research questions ask what exists or how something is done, never leading ones. Eligibility and
     screening rules describe what a paper is about: none may depend on a paper's results, conclusions, quality or
     agreement with a hypothesis. Every exclusion and every limit records why. Options Claude drafts lean inclusive.
 
@@ -142,12 +147,17 @@ PDFs and full text are shared across reviews because a paper has one key everywh
   - example papers (optional): papers I expect the search to find, a sanity check, not a requirement. Claude never
     suggests them. `start-review/scripts/doi_lookup.py` checks each DOI at doi.org (CSL JSON) and fills in author, year
     and title.
-- Drafts `scope.md`, shows it to me, revises until I approve.
+- Drafts `scope.md`. Then a breadth check: if Claude judges the scope too broad to screen (many RQs, many distinct
+  areas, neighbouring fields, no year limit), it says so briefly and suggests ways to narrow it (drop or merge RQs,
+  move a neighbouring area out, narrow a context, a start year, document types), each with a topic reason, for me to
+  pick from. No estimated hit counts.
+- Tells me to read `scope.md`, revises until I approve.
 
 `scope.md` frontmatter: `status`, `version`. Sections: Title, Background, Research questions, Scope (in / out),
-Eligibility basics (years, languages, document types), Databases, Example papers, Notes (Methods, Decisions,
-Amendments). The skill fills it from `start-review/template.md`. Changing an approved `scope.md` sets `status: draft`, bumps
-`version` and adds a dated line under Notes > Amendments.
+Eligibility basics (years, languages, document types), Databases, Example papers, Methods. The skill fills it from
+`start-review/template.md`. Interview answers and amendments go in `scope-log.md` (`start-review/log-template.md`), not in
+`scope.md`. Changing an approved `scope.md` sets `status: draft`, bumps `version` and adds a dated line under
+`scope-log.md` > Amendments.
 
 **Done when:** `scope.md` exists with `status: approved`.
 
@@ -158,19 +168,28 @@ Amendments). The skill fills it from `start-review/template.md`. Changing an app
 - Requires an approved `scope.md`.
 - Breaks the research questions into concept blocks (for example: pedestrian, model type, setting).
 - Proposes synonyms, spelling variants and truncation for each block, and asks me to confirm, add or drop terms.
-- Writes database-specific syntax:
+- Writes a query in each database's own syntax for every database `scope.md` lists:
   - Scopus `TITLE-ABS-KEY(...)`
   - Web of Science `TS=(...)`
-  - date, language and document-type limits from `scope.md`
-- Explains anything the two databases handle differently.
-- Tells me how to export: BibTeX including abstracts and keywords. An export larger than the database allows in one
-  file is split into `scopus_1.bib`, `scopus_2.bib`, `wos_1.bib`, and so on.
-- If I report hit counts that are too high or too low, revises the queries (which sets `status: draft` until I
-  approve again). Every version is kept.
+  - IEEE Xplore command search, limited to title, abstract and index-term fields
+  - any other database: only from its documented syntax; anything uncertain is said, never guessed
+- Puts the limits from `scope.md` (years, languages, document types) into each query, including a limit that applies
+  to some document types only (for example a start year for primary studies but not for reviews). Where a database
+  can't express a limit, the query leaves it out, `queries.md` says so, and screening applies it.
+- Document-type limits list the types to keep and never subtract types, so a record that a database gives two types
+  (for example a conference paper also labelled a book chapter) stays in when either type is wanted. Screening
+  decides the rest.
+- Explains anything the databases handle differently (for example truncation, phrase search, proximity operators and
+  which fields are searched).
+- Tells me how to export from each database: BibTeX including abstracts and keywords, saved under that database's file
+  prefix (`scopus`, `wos`, `ieee`, ...). An export larger than the database allows in one file is split into
+  `scopus_1.bib`, `scopus_2.bib`, `wos_1.bib`, and so on.
+- If I report hit counts that are too high or too low, revises the queries, and when the queries alone can't fix it,
+  suggests a scope amendment (which sets `status: draft` until I approve again). Every version is kept.
 
-`queries.md` format: frontmatter `status`. A concept-block table. One section per database with the final
-query in a code block. A run log table (database, date run, hit count, query version) that I fill in or
-ask you to fill in.
+`queries.md` format: frontmatter `status`. A concept-block table. One section per database with its export file
+prefix, the final query in a code block, and any limit the query couldn't express. A run log table (database, date
+run, hit count, query version) that I fill in or ask you to fill in.
 
 **Done when:** `queries.md` has `status: approved`. I then run the searches and add the `.bib` files.
 
@@ -182,8 +201,9 @@ rulebook.
 - Requires an approved `queries.md`.
 
 **Part A: merge, deduplicate and key (script)**
-- Parses every raw export in `search/` (every `*.bib` except `merged.bib`), in both Scopus and WoS export formats.
-  The database comes from the file name prefix.
+- Parses every raw export in `search/` (every `*.bib` except `merged.bib`), in each database's BibTeX export format
+  (Scopus, WoS and IEEE Xplore to start). The database comes from the file name prefix listed in `queries.md`. A
+  file whose prefix or format it doesn't know is reported to me, not guessed at.
 - Finds duplicates by DOI first (normalized as in `docs/paper-ids.md`), then by normalized title (lowercase,
   punctuation stripped) plus first-author surname, allowing the years to differ by one (databases disagree on
   online-first versus issue year). Near matches that pass neither test, such as the same title with a different
@@ -200,7 +220,7 @@ rulebook.
   queries); it does not block screening.
 
 **Part B: screening**
-- Drafts an initial `rulebook.md` from `scope.md` before screening starts, and shows it to me.
+- Drafts an initial `rulebook.md` from `scope.md` before screening starts, and tells me to read it.
 - Before the full run, screens a calibration sample of about 20 papers (a mix of likely includes, excludes and
   borderline cases) for me to check. Uses my corrections to fix the rulebook first.
 - Screens titles and abstracts in batches (about 25 to 50). Decisions: `include`, `exclude`, `maybe`.
@@ -300,7 +320,7 @@ status: draft
 stage: title-abstract
 version: 1
 ---
-# Rulebook: pedestrian-modeling
+# Rulebook: <name>
 
 ## Inclusion
 - **I1** <rule>. Examples: <included paper keys>. Borderline: <how to decide>.
@@ -320,7 +340,7 @@ Rule IDs are permanent. A removed rule is marked retired and its ID is never reu
 ## How we'll develop this
 
 1. Read this spec, `docs/paper-ids.md` and `tools/pdf2md/README.md`, and ask me anything unclear before writing code.
-2. Build skill 1 only. Run it with me to create the real `pedestrian-modeling` `scope.md`.
+2. Build skill 1 only. Run it with me to create a real review's `scope.md`.
 3. Fix issues, then wait for my go-ahead before skill 2. Repeat for each skill.
 4. For skill 3, test Part A on my real exports and show me the dedup report before starting Part B.
 5. For skill 4, test matching on a real batch of downloaded PDFs and show me the proposed matches before moving
