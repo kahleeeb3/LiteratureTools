@@ -5,8 +5,7 @@ version: 1
 # <Working title of the review>
 
 ## Background
-<The topic, why its sources are being collected, and what they will be used for. One or two short paragraphs. TBD
-until answered.>
+<The topic, why its sources are being collected, and what they will be used for. One or two short paragraphs. TBD until answered.>
 
 ## Research questions
 - **RQ1** <neutral question: what exists, or how something is done>
@@ -35,8 +34,7 @@ until answered.>
 - Web of Science Core Collection
 
 ## Example papers
-Optional. Papers expected to be relevant: a check that the search finds the right kind of work. A missing one is a
-reason to look at the search, not a requirement. They illustrate the topic; they don't define it.
+Optional. Papers expected to be relevant: a check that the search finds the right kind of work. A missing one is a reason to look at the search, not a requirement. They illustrate the topic; they don't define it.
 
 | First author | Year | Title | DOI | Checked |
 |---|---|---|---|---|

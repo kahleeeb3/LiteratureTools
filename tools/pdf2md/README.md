@@ -1,18 +1,12 @@
 # pdf2md
 
-Converts paper PDFs into markdown that Claude Code reads well: correct reading order across columns, real section
-headings, tables as markdown tables, equations as LaTeX, figure captions, the reference list, and a
-`<!-- page N -->` marker before every page. It uses [Docling](https://github.com/docling-project/docling) (MIT license)
-on an NVIDIA GPU, or on the CPU.
+Converts paper PDFs into markdown that Claude Code reads well: correct reading order across columns, real section headings, tables as markdown tables, equations as LaTeX, figure captions, the reference list, and a `<!-- page N -->` marker before every page. It uses [Docling](https://github.com/docling-project/docling) (MIT license) on an NVIDIA GPU, or on the CPU.
 
-pdf2md only reads PDFs and writes local files. Name each PDF `<citekey>.pdf`; the output is
-`cache/fulltext/<citekey>.md` (format: [docs/paper-ids.md](../../docs/paper-ids.md#full-text)).
+pdf2md only reads PDFs and writes local files. Name each PDF `<citekey>.pdf`; the output is `cache/fulltext/<citekey>.md` (format: [docs/paper-ids.md](../../docs/paper-ids.md#full-text)).
 
 ## Setup (once per computer)
 
-pdf2md has its own virtual environment, `tools/pdf2md/.venv`, because PyTorch and the models take several GB and zotkit
-shouldn't carry them. It uses [uv](https://docs.astral.sh/uv/), which also fetches Python 3.12 (ML packages support
-it well) and the PyTorch build that matches your NVIDIA driver.
+pdf2md has its own virtual environment, `tools/pdf2md/.venv`, because PyTorch and the models take several GB and zotkit shouldn't carry them. It uses [uv](https://docs.astral.sh/uv/), which also fetches Python 3.12 (ML packages support it well) and the PyTorch build that matches your NVIDIA driver.
 
 Linux / WSL (e.g. the GTX 1660 Ti machine):
 ```
@@ -23,8 +17,7 @@ export PATH="$PATH:/usr/lib/wsl/lib"     # WSL only: lets uv find nvidia-smi and
 uv pip install --python tools/pdf2md/.venv -e "tools/pdf2md[dev]" --torch-backend=auto
 tools/pdf2md/.venv/bin/pdf2md doctor
 ```
-If `doctor` reports a `+cpu` torch, uv didn't see the GPU. Reinstall with
-`--torch-backend=auto --reinstall-package torch --reinstall-package torchvision` once `nvidia-smi` runs.
+If `doctor` reports a `+cpu` torch, uv didn't see the GPU. Reinstall with `--torch-backend=auto --reinstall-package torch --reinstall-package torchvision` once `nvidia-smi` runs.
 
 Windows (e.g. the RTX 3060 machine), in PowerShell:
 ```
@@ -35,14 +28,11 @@ uv pip install --python tools\pdf2md\.venv -e "tools\pdf2md[dev]" --torch-backen
 tools\pdf2md\.venv\Scripts\pdf2md doctor
 ```
 
-`doctor` should show `CUDA available` and your GPU. Under WSL the Windows NVIDIA driver provides CUDA; don't install a
-Linux driver. The first `convert` downloads Docling's models (a few hundred MB) into the Hugging Face cache.
+`doctor` should show `CUDA available` and your GPU. Under WSL the Windows NVIDIA driver provides CUDA; don't install a Linux driver. The first `convert` downloads Docling's models (a few hundred MB) into the Hugging Face cache.
 
 ## Use
 
-Name each PDF by its citation key (`duives_2013_state.pdf`), because that becomes the file name and the key
-the full text is found by. Run from the repo root (the default paths are relative to it); `pdf2md` below means
-`tools/pdf2md/.venv/bin/pdf2md` unless the venv is activated:
+Name each PDF by its citation key (`duives_2013_state.pdf`), because that becomes the file name and the key the full text is found by. Run from the repo root (the default paths are relative to it); `pdf2md` below means `tools/pdf2md/.venv/bin/pdf2md` unless the venv is activated:
 
 ```
 pdf2md convert pdfs/                       # every PDF in the folder -> cache/fulltext/
@@ -51,9 +41,7 @@ pdf2md render                              # rebuild the .md files from saved Do
 pdf2md doctor                              # check Python, PyTorch, CUDA and the GPU
 ```
 
-`convert` skips PDFs that are unchanged since the last run with the same settings, so you can rerun it on a growing
-folder. A PDF that fails is recorded, and the run continues. It prints one line per PDF with its pages, time, peak GPU
-memory and warnings.
+`convert` skips PDFs that are unchanged since the last run with the same settings, so you can rerun it on a growing folder. A PDF that fails is recorded, and the run continues. It prints one line per PDF with its pages, time, peak GPU memory and warnings.
 
 | Option | |
 |---|---|
@@ -92,8 +80,7 @@ warnings: []
 
 …
 ```
-Page numbers are PDF pages (1 = first page of the file), not the journal's printed page numbers. No line is longer
-than ~1500 characters; longer paragraphs are split at sentence ends, because Claude Code's Read tool cuts lines at 2000.
+Page numbers are PDF pages (1 = first page of the file), not the journal's printed page numbers. No line is longer than ~1500 characters; longer paragraphs are split at sentence ends, because Claude Code's Read tool cuts lines at 2000.
 
 ### Warnings
 | Warning | Meaning / what to do |
@@ -125,20 +112,11 @@ The first run in a session also loads the models (~15 s). An RTX 3060 (12 GB) ge
 ## Troubleshooting
 
 - `doctor` shows `+cpu` or `CUDA NOT available`: see the setup notes above (on WSL, `nvidia-smi` must be on PATH when installing).
-- `Error processing code/formula batch: CUDA … out of memory`: the formula model needs ~5.6 GB and the Windows desktop
-  also uses the GPU's memory. pdf2md retries the PDF once. If it fails again, close GPU-heavy programs and rerun
-  that file with `--force`, or use `--no-formulas`.
-- `Failed to find C compiler` from Triton: transformers tried to use kernels from the Hugging Face Hub. pdf2md turns
-  them off (`USE_HUB_KERNELS=NO`); if you call Docling yourself, set that variable too.
-- A table comes out as `Table text (structure not recognised): …` or with cells in the wrong columns: the table is too
-  large, printed sideways, or embedded as an image. The text is there; check the PDF page for the layout.
-- A table is missing except for its caption: Docling took it for a picture and the PDF has no text for it (a picture
-  of a table). Read it from the PDF page.
+- `Error processing code/formula batch: CUDA … out of memory`: the formula model needs ~5.6 GB and the Windows desktop also uses the GPU's memory. pdf2md retries the PDF once. If it fails again, close GPU-heavy programs and rerun that file with `--force`, or use `--no-formulas`.
+- `Failed to find C compiler` from Triton: transformers tried to use kernels from the Hugging Face Hub. pdf2md turns them off (`USE_HUB_KERNELS=NO`); if you call Docling yourself, set that variable too.
+- A table comes out as `Table text (structure not recognised): …` or with cells in the wrong columns: the table is too large, printed sideways, or embedded as an image. The text is there; check the PDF page for the layout.
+- A table is missing except for its caption: Docling took it for a picture and the PDF has no text for it (a picture of a table). Read it from the PDF page.
 
 ## Code
 
-In `src/pdf2md/`: `cli.py` (argparse) → `convert.py` (Docling settings, OCR decision, manifest) → `render.py` (markdown, page markers,
-cleanup; paragraphs that Docling merged across a page break are split back at the break) with `meta.py` (DOI, title, front matter) and `quality.py` (warnings). `render.py`, `meta.py` and
-`quality.py` load no models; their tests run in seconds: `tools/pdf2md/.venv/bin/python -m pytest tools/pdf2md/tests`.
-The front-matter format is shared with `tools/zotkit/zotkit/fulltext.py`; `tools/zotkit/tests/test_pdf2md_contract.py`
-checks they agree.
+In `src/pdf2md/`: `cli.py` (argparse) → `convert.py` (Docling settings, OCR decision, manifest) → `render.py` (markdown, page markers, cleanup; paragraphs that Docling merged across a page break are split back at the break) with `meta.py` (DOI, title, front matter) and `quality.py` (warnings). `render.py`, `meta.py` and `quality.py` load no models; their tests run in seconds: `tools/pdf2md/.venv/bin/python -m pytest tools/pdf2md/tests`. The front-matter format is shared with `tools/zotkit/zotkit/fulltext.py`; `tools/zotkit/tests/test_pdf2md_contract.py` checks they agree.

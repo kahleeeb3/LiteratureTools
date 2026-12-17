@@ -1,7 +1,6 @@
 # Scope log: low-traffic-areas
 
-The history behind `scope.md`: interview answers and amendments. `scope.md` holds the result; read this
-file only for the reason behind a decision.
+The history behind `scope.md`: interview answers and amendments. `scope.md` holds the result; read this file only for the reason behind a decision.
 
 ## Decisions
 - 2026-12-13: starting description -> "I work in construction robotics. A robot works inside a building under construction, where construction workers move around. If the robot's system fails, it should move to an area of the floor with low foot traffic, out of the workers' way. A failure can happen at any time. So I want to know how to predict or estimate which parts of a floor have low foot traffic. The floor plans usually come from the robot's SLAM maps. I don't know what approaches exist for this, or how much has been written about it for construction sites specifically, so the review should not be limited to the construction field: methods from other indoor settings may apply. I want to learn what methods are used, what information they need, and how they have been checked against how people actually move through real spaces. I don't want to follow a formal reporting methodology; I just want a good collection of papers to learn from, small enough for me to screen."

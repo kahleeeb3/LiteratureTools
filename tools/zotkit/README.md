@@ -1,7 +1,6 @@
 # zotkit
 
-`zot`, a command that lets Claude Code read and write a Zotero library through the **zotero.org Web API**.
-Zotero desktop doesn't need to be running. Changes appear in the desktop app on its next sync.
+`zot`, a command that lets Claude Code read and write a Zotero library through the **zotero.org Web API**. Zotero desktop doesn't need to be running. Changes appear in the desktop app on its next sync.
 
 ## Setup (once per computer)
 
@@ -16,8 +15,7 @@ cp .env.example .env
 ```
 With [uv](https://docs.astral.sh/uv/) instead: `uv venv .venv` and `uv pip install --python .venv -e "tools/zotkit[dev]"`.
 
-`zot` only exists inside the venv. Either activate it first, or call it by its full path, e.g.
-`C:\path\to\LiteratureTools\.venv\Scripts\zot.exe` (macOS/Linux: `.venv/bin/zot`). You can also add `.venv\Scripts` to your PATH.
+`zot` only exists inside the venv. Either activate it first, or call it by its full path, e.g. `C:\path\to\LiteratureTools\.venv\Scripts\zot.exe` (macOS/Linux: `.venv/bin/zot`). You can also add `.venv\Scripts` to your PATH.
 
 1. Create an API key at https://www.zotero.org/settings/keys/new and tick **Allow library access**, **Allow notes access** and **Allow write access**.
 2. Put it in `.env` at the repo root as `ZOTERO_API_KEY=...`.
@@ -51,16 +49,11 @@ Add `--group ID` to any command to work in a group library. Most read commands t
 
 How to store knowledge about a paper when you do keep it in Zotero:
 
-- **One item per paper**, with its citation key in the native `citationKey` field
-  ([docs/paper-ids.md](../../docs/paper-ids.md)) and its DOI.
-- **Labels go in tags**, from one fixed vocabulary. Coded labels are manual tags; publisher keywords are automatic tags
-  (Zotero tag type 1), so the two never mix and Zotero's tag selector can hide the keywords.
-- **Short, human-edited text goes in child notes**, whose first line is a heading naming the note type (`Summary`,
-  `Coding`, `Context`); it becomes the note's title in Zotero. A Coding note gives the evidence for each tag: a short
-  quote and its page (`p. 7`, the full text's page marker).
+- **One item per paper**, with its citation key in the native `citationKey` field ([docs/paper-ids.md](../../docs/paper-ids.md)) and its DOI.
+- **Labels go in tags**, from one fixed vocabulary. Coded labels are manual tags; publisher keywords are automatic tags (Zotero tag type 1), so the two never mix and Zotero's tag selector can hide the keywords.
+- **Short, human-edited text goes in child notes**, whose first line is a heading naming the note type (`Summary`, `Coding`, `Context`); it becomes the note's title in Zotero. A Coding note gives the evidence for each tag: a short quote and its page (`p. 7`, the full text's page marker).
 - **Files stay local.** No PDFs or full text in Zotero storage.
-- Zotero has no edit history like git, and changes reach Zotero desktop on its next sync. Use a group library to
-  share with co-authors.
+- Zotero has no edit history like git, and changes reach Zotero desktop on its next sync. Use a group library to share with co-authors.
 
 ## Using it from another project
 
@@ -83,5 +76,4 @@ zotkit/            the package
   commands/        read.py, write.py
 tests/             pytest: .venv/bin/python -m pytest tools/zotkit/tests
 ```
-`tests/test_pdf2md_contract.py` checks that `fulltext.py` reads the front matter that
-[pdf2md](../pdf2md/README.md) writes.
+`tests/test_pdf2md_contract.py` checks that `fulltext.py` reads the front matter that [pdf2md](../pdf2md/README.md) writes.
