@@ -20,9 +20,10 @@ backups/
 *.pdf
 *.csv
 *.bib
-# review files are the audit trail: track them
+# review files are the audit trail: track them, except the raw database exports in bib/
 !reviews/**/*.csv
-!reviews/**/*.bib
+!reviews/*/bib/sources.bib
+!reviews/*/bib/included.bib
 
 # editor / OS junk
 .vscode/

@@ -1,16 +1,21 @@
-"""Check a review's search/queries.md mechanically. Writing the queries is judgment; this catches slips.
+"""Check a review's queries.md mechanically. Writing the queries is judgment; this catches slips.
 
     .venv/bin/python .claude/skills/search-queries/scripts/check_queries.py reviews/<name> [--json]
 
-Reads reviews/<name>/search/queries.md and reviews/<name>/scope.md. Prints errors and warnings; exits 1 if there
-is any error. Standard library only.
+Reads reviews/<name>/queries.md, and the versions of scope.md and criteria.md next to it. Prints errors and
+warnings; exits 1 if there is any error. Standard library only.
 
-Errors: frontmatter missing or invalid; no concept blocks, or a block with no terms; a database listed in scope.md
-without a section, a query or an export prefix; a bad or repeated prefix; unbalanced brackets or quotes; a block
-term missing from a query and not listed under that section's term differences; NOT applied to a document type.
-Warnings: scope.md version differs from the one queries.md was built from; a section for a database not in
-scope.md; a missing or unexpected field tag; NOT anywhere else; a wildcard after fewer than 3 characters; IEEE
-Xplore over its wildcard or terms-per-clause limits. The limits come from the skill's databases.md.
+Errors: frontmatter missing or invalid; no concept blocks, or a block with no terms; no database section; a database
+section without an export prefix or a query; a bad or repeated prefix; unbalanced brackets or quotes; a block term
+missing from all of a database's queries and not listed under its term differences; NOT on a document type.
+Warnings: built from other versions of scope.md or criteria.md; a missing or unexpected field tag; NOT or a proximity
+operator anywhere else; a wildcard after fewer than 3 characters; a block over 12 terms, more than 6 blocks, or more
+than 3 queries for one database; IEEE Xplore over its wildcard or terms-per-clause limits (from the skill's
+databases.md).
+
+A database section is any '## ' section other than Concept blocks, Example papers, Notes, Run log, Earlier versions
+and Changes. A truncated term must appear as written, except in IEEE Xplore, whose wildcard limit means a term's forms
+may be written out instead (robot* is then matched by robot, robots or robotic).
 """
 from __future__ import annotations
 
@@ -21,15 +26,23 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# From databases.md (checked 2026-12-13). IEEE help says 10 wildcards per search, a library tip sheet says 8:
-# the stricter value is used. 25 terms per clause; 3 characters before a wildcard (IEEE and WoS).
+# From databases.md. IEEE help says 10 wildcards per search, a library tip sheet says 8: the stricter value is used.
+# 25 terms per clause; 3 characters before a wildcard (IEEE and WoS).
 IEEE_MAX_WILDCARDS = 8
 IEEE_MAX_TERMS_PER_CLAUSE = 25
 MIN_STEM = 3
 IEEE_FIELDS = {"document title", "abstract", "index terms"}
 
-NON_DATABASE_SECTIONS = {"concept blocks", "how the databases differ", "exporting", "run log"}
-RESERVED_PREFIXES = {"merged"}
+# Simple queries: the skill aims for about 5 to 10 terms per block, 2 or 3 blocks per search, at most 3 searches.
+MAX_BLOCK_TERMS = 12
+MAX_BLOCKS = 6
+MAX_QUERIES_PER_DATABASE = 3
+
+NON_DATABASE_SECTIONS = {"concept blocks", "example papers", "notes", "run log", "earlier versions", "changes"}
+RESERVED_PREFIXES = {"sources", "included"}
+WILDCARDS = "*?$"
+PROXIMITY = re.compile(r"\b(?:W|PRE|NEAR|ONEAR)/\d+\b|\bNEAR\b")
+BUILT_FROM = re.compile(r"`(scope|criteria)\.md`\s+(?:version\s+|v)(\d+)", re.I)
 
 
 @dataclass
@@ -43,7 +56,7 @@ class Section:
 @dataclass
 class Queries:
     frontmatter: dict[str, str]
-    scope_version: str | None
+    built_from: dict[str, str]  # file name -> version, e.g. {"scope.md": "2", "criteria.md": "3"}
     blocks: dict[str, list[str]]
     sections: list[Section]
 
@@ -105,26 +118,19 @@ def parse_database_section(heading: str, content: str) -> Section:
 
 def parse_queries(text: str) -> Queries:
     fm, body = parse_frontmatter(text)
-    m = re.search(r"Built from `scope\.md` version (\S+?)\.?(\s|$)", body)
+    built_line = next((line for line in body.splitlines() if line.lower().startswith("built from")), "")
+    built_from = {f"{m.group(1).lower()}.md": m.group(2) for m in BUILT_FROM.finditer(built_line)}
     blocks, sections = {}, []
     for heading, content in split_sections(body):
         if heading.lower() == "concept blocks":
             blocks = parse_blocks(content)
         elif heading.lower() not in NON_DATABASE_SECTIONS:
             sections.append(parse_database_section(heading, content))
-    return Queries(fm, m.group(1) if m else None, blocks, sections)
+    return Queries(fm, built_from, blocks, sections)
 
 
-def scope_databases(scope_text: str) -> tuple[list[str], str | None]:
-    """Database names from scope.md > Databases (text before any '(why' note), and scope.md's version."""
-    fm, body = parse_frontmatter(scope_text)
-    names = []
-    for heading, content in split_sections(body):
-        if heading.lower() == "databases":
-            for line in content.splitlines():
-                if line.strip().startswith("- "):
-                    names.append(re.split(r"\s*\(", line.strip()[2:], maxsplit=1)[0].strip())
-    return names, fm.get("version")
+def file_version(text: str | None) -> str | None:
+    return parse_frontmatter(text)[0].get("version") if text is not None else None
 
 
 # ---------------------------------------------------------------- query checks
@@ -133,9 +139,18 @@ def norm(s: str) -> str:
     return re.sub(r"\s+", " ", s.replace('"', " ").replace("{", " ").replace("}", " ").lower()).strip()
 
 
-def term_in_query(term: str, query: str) -> bool:
-    t = norm(term)
-    return bool(re.search(r"(?<![\w*$?])" + re.escape(t) + r"(?![\w*$?])", norm(query)))
+def term_in_query(term: str, query: str, written_out: bool = False) -> bool:
+    """Whether the term is in the query, at word and truncation boundaries.
+
+    With written_out (IEEE Xplore), a truncated term also counts when one of its forms is written out:
+    robot* matches robot, robots or robotic, and "construction site*" matches "construction sites".
+    """
+    pattern = re.escape(norm(term))
+    if written_out:
+        for w in WILDCARDS:
+            pattern = pattern.replace(re.escape(w), r"[\w-]*")
+        pattern += r"[*?$]?"
+    return bool(re.search(r"(?<![\w*$?])" + pattern + r"(?![\w*$?])", norm(query)))
 
 
 def balance_problems(query: str) -> list[str]:
@@ -168,25 +183,35 @@ def kind(sec: Section) -> str:
 TYPE_FIELD = r"(DOCTYPE\s*\(|DT\s*=|SRCTYPE\s*\(|\"Content Type\"|\"Document Type\")"
 
 
-def check_query(sec: Section, query: str, blocks: dict[str, list[str]], label: str) -> tuple[list[str], list[str]]:
-    errors, warnings = [], []
-    errors += [f"{label}: {p}" for p in balance_problems(query)]
-
+def check_terms(sec: Section, blocks: dict[str, list[str]]) -> list[str]:
+    """Every block term must be in at least one of the section's queries, or listed under its term differences."""
+    errors = []
+    combined = "\n".join(sec.queries)
+    written_out = kind(sec) == "ieee"
     for block, terms in blocks.items():
         for term in terms:
             if term in sec.term_differences:
                 repl = sec.term_differences[term]
-                if repl is not None and not term_in_query(repl, query):
-                    errors.append(f"{label}: term difference `{term}` -> `{repl}`, but `{repl}` is not in the query")
-            elif not term_in_query(term, query):
-                errors.append(f"{label}: block {block} term `{term}` is missing (add it or list it under Term "
-                              f"differences with why)")
+                if repl is not None and not term_in_query(repl, combined, written_out):
+                    errors.append(f"{sec.heading}: term difference `{term}` -> `{repl}`, but `{repl}` is not in "
+                                  f"the query")
+            elif not term_in_query(term, combined, written_out):
+                errors.append(f"{sec.heading}: block {block} term `{term}` is missing (add it, or list it under "
+                              f"term differences with why)")
+    return errors
+
+
+def check_query(sec: Section, query: str, label: str) -> tuple[list[str], list[str]]:
+    errors, warnings = [], []
+    errors += [f"{label}: {p}" for p in balance_problems(query)]
 
     for m in re.finditer(r"\bNOT\b", query):
         if re.match(r"NOT\s*\(?\s*" + TYPE_FIELD, query[m.start():], re.I):
             errors.append(f"{label}: NOT on a document type; list the types to keep instead")
         else:
-            warnings.append(f"{label}: uses NOT; keep it only if the user chose it (recorded in queries-log.md)")
+            warnings.append(f"{label}: uses NOT; keep it only if the user chose it")
+    if PROXIMITY.search(query):
+        warnings.append(f"{label}: uses a proximity operator; keep it only if the user chose it to fix a hit count")
 
     for m in re.finditer(r"[\w-]*[*$?][\w*$?-]*", re.sub(r'"[^"]*":', " ", query)):
         token = m.group(0)
@@ -228,7 +253,7 @@ def check_query(sec: Section, query: str, blocks: dict[str, list[str]], label: s
 
 # ---------------------------------------------------------------- whole file
 
-def check(queries_text: str, scope_text: str | None) -> dict:
+def check(queries_text: str, scope_text: str | None = None, criteria_text: str | None = None) -> dict:
     errors, warnings = [], []
     q = parse_queries(queries_text)
 
@@ -237,43 +262,48 @@ def check(queries_text: str, scope_text: str | None) -> dict:
     if not re.fullmatch(r"\d+", q.frontmatter.get("version", "")):
         errors.append("frontmatter: version must be a whole number")
 
+    for name, text in (("scope.md", scope_text), ("criteria.md", criteria_text)):
+        built, current = q.built_from.get(name), file_version(text)
+        if built is None:
+            warnings.append(f"no version of {name} on the 'Built from' line")
+        elif current and current != built:
+            warnings.append(f"queries.md was built from {name} v{built}; {name} is now v{current}: check the queries "
+                            f"against the change")
+
     if not q.blocks:
-        errors.append("no concept blocks found (table under '## Concept blocks', terms in backticks)")
+        errors.append("no concept blocks found (a table under '## Concept blocks', terms in backticks)")
     for block, terms in q.blocks.items():
         if not terms:
             errors.append(f"block {block} has no terms")
+        elif len(terms) > MAX_BLOCK_TERMS:
+            warnings.append(f"block {block} has {len(terms)} terms; a simple query keeps about 5 to 10 core terms "
+                            f"per block")
+    if len(q.blocks) > MAX_BLOCKS:
+        warnings.append(f"{len(q.blocks)} blocks; a simple query uses 2 or 3 blocks per search, at most 3 searches")
 
-    if scope_text is not None:
-        wanted, scope_version = scope_databases(scope_text)
-        if scope_version and q.scope_version and scope_version != q.scope_version:
-            warnings.append(f"queries.md was built from scope.md version {q.scope_version}; scope.md is now "
-                            f"version {scope_version}: check the queries against the changed scope")
-        if q.scope_version is None:
-            warnings.append("no 'Built from `scope.md` version N' line")
-        headings = {s.heading.lower(): s for s in q.sections}
-        for name in wanted:
-            if name.lower() not in headings:
-                errors.append(f"database `{name}` from scope.md has no section (heading must match scope.md)")
-        for s in q.sections:
-            if s.heading.lower() not in {n.lower() for n in wanted}:
-                warnings.append(f"section `{s.heading}` is not a database listed in scope.md")
-
+    if not q.sections:
+        errors.append("no database section (a '## <Database>' section with an export prefix and a query)")
     seen = {}
     for s in q.sections:
         if not s.prefix:
             errors.append(f"{s.heading}: no 'Export prefix: `name`' line")
         elif not re.fullmatch(r"[a-z][a-z0-9]*", s.prefix) or s.prefix in RESERVED_PREFIXES:
             errors.append(f"{s.heading}: export prefix `{s.prefix}` must be lowercase letters and digits, not "
-                          f"{', '.join(sorted(RESERVED_PREFIXES))}")
+                          f"{' or '.join(sorted(RESERVED_PREFIXES))}")
         elif s.prefix in seen:
             errors.append(f"{s.heading}: export prefix `{s.prefix}` is also used by {seen[s.prefix]}")
         else:
             seen[s.prefix] = s.heading
-        if not s.queries or not any(s.queries):
+        if not any(s.queries):
             errors.append(f"{s.heading}: no query in a code block")
+            continue
+        if len(s.queries) > MAX_QUERIES_PER_DATABASE:
+            warnings.append(f"{s.heading}: {len(s.queries)} queries; a simple search set has at most "
+                            f"{MAX_QUERIES_PER_DATABASE}")
+        errors += check_terms(s, q.blocks)
         for i, query in enumerate(s.queries, 1):
             label = s.heading if len(s.queries) == 1 else f"{s.heading} (search {i})"
-            e, w = check_query(s, query, q.blocks, label)
+            e, w = check_query(s, query, label)
             errors += e
             warnings += w
     return {"errors": errors, "warnings": warnings,
@@ -287,15 +317,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true", help="print the report as JSON")
     args = ap.parse_args(argv)
 
-    queries_path = args.review / "search" / "queries.md"
+    queries_path = args.review / "queries.md"
     if not queries_path.is_file():
         print(f"no {queries_path}", file=sys.stderr)
         return 2
-    scope_path = args.review / "scope.md"
-    scope_text = scope_path.read_text(encoding="utf-8") if scope_path.is_file() else None
-    report = check(queries_path.read_text(encoding="utf-8"), scope_text)
-    if scope_text is None:
-        report["warnings"].insert(0, f"no {scope_path}: databases not checked against the scope")
+    texts = {}
+    for name in ("scope.md", "criteria.md"):
+        path = args.review / name
+        texts[name] = path.read_text(encoding="utf-8") if path.is_file() else None
+    report = check(queries_path.read_text(encoding="utf-8"), texts["scope.md"], texts["criteria.md"])
+    for name, text in texts.items():
+        if text is None:
+            report["warnings"].insert(0, f"no {args.review / name}: its version is not checked")
 
     if args.json:
         print(json.dumps(report, indent=2))

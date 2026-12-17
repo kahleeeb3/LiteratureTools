@@ -1,6 +1,6 @@
 # Paper IDs and files
 
-One **citation key** (e.g. `ai_2020_ddlslam`) identifies a paper everywhere: in every review's `merged.bib` and `screening.csv`, in file names, notes and prose. A paper has the same key in every review.
+One **citation key** (e.g. `ai_2020_ddlslam`) identifies a paper everywhere: in every review's `bib/sources.bib` and `screening.csv`, in file names, notes and prose. A paper has the same key in every review.
 
 ## Citation key
 Format: `<firstauthor>_<year>_<titleword>`, all lowercase, joined by `_` (e.g. `ai_2020_ddlslam`).
@@ -13,7 +13,7 @@ Format: `<firstauthor>_<year>_<titleword>`, all lowercase, joined by `_` (e.g. `
   - Digits stay: `SLAM2:` → `slam2`, `3D …` → `3d`.
 
 ### When two keys would be the same
-1. The paper that already has the key, in any review's `merged.bib`, keeps it. Keys never change after they're assigned.
+1. The paper that already has the key, in any review's `bib/sources.bib`, keeps it. Keys never change after they're assigned.
 2. The new paper adds the next non-skip title word: `zhang_2024_realtime` → `zhang_2024_realtimevisual`. Keep adding words until the key is unique.
 3. If the titles are word-for-word identical (e.g. a conference version and a journal version), add `b`, `c`, … to the end instead.
 4. Missing data: use `anon` when there's no author and `nd` when there's no year. Fix the key once, when the data is filled in, and before anything refers to it.

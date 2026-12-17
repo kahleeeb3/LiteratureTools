@@ -28,10 +28,10 @@ With [uv](https://docs.astral.sh/uv/) instead: `uv venv .venv` and `uv pip insta
 | Read | |
 |---|---|
 | `zot status` | check the key and the library |
-| `zot search "query" [--tag T] [--collection KEY] [--fulltext]` | find papers |
-| `zot list [--tag T] [--collection KEY] [--untagged] [--all]` | list papers |
+| `zot search "query" [--tag T] [--collection KEY] [--fulltext] [--limit N]` | find papers |
+| `zot list [--tag T] [--collection KEY] [--untagged] [--limit N \| --all]` | list papers |
 | `zot show KEY...` | metadata, abstract, tags, notes and attachments |
-| `zot text KEY [--pages 3-5]` | full text: the paper's local `cache/fulltext/<citekey>.md`, else the PDF text Zotero indexed |
+| `zot text KEY [--pages 3-5] [--max-chars N]` | full text: the paper's local `cache/fulltext/<citekey>.md`, else the PDF text Zotero indexed |
 | `zot collections` / `zot tags` | collection tree / tags with counts |
 
 | Write (all take `--dry-run`) | |
@@ -40,8 +40,8 @@ With [uv](https://docs.astral.sh/uv/) instead: `uv venv .venv` and `uv pip insta
 | `zot rename-tag OLD NEW` / `zot delete-tag T` | change tags library-wide |
 | `zot add-to-collection COLL KEY...` / `zot remove-from-collection COLL KEY...` | file papers |
 | `zot create-collection NAME [--parent KEY]` | new collection |
-| `zot add-notes KEY --text "..."` or `--file notes.json` | attach notes |
-| `zot trash KEY... [--any-type]` | move to Zotero's Trash (recoverable) |
+| `zot add-notes KEY --text "..."` or `--file notes.json` | attach notes; the JSON is a list of `{"parent": KEY, "text": "..."}` |
+| `zot trash KEY... [--any-type]` | move to Zotero's Trash (recoverable); notes only, unless `--any-type` |
 
 Add `--group ID` to any command to work in a group library. Most read commands take `--json`.
 

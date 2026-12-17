@@ -45,11 +45,12 @@ Limits in the query
 - Filters chosen in the results page (Limit to / Exclude): keep their number to 15 or fewer, 10 for very large complex queries, or search and export may fail [read: D]. Prefer limits written in the query, which are visible and repeatable.
 - No documented limit on query length or number of terms [unverified]. [H] suggests building long queries line by line.
 - DOI field for an example-paper check: `DOI(10.1000/xyz)` [unverified].
+- Default limits (English; articles, conference papers and reviews), from the facts above: `AND LANGUAGE(english) AND (DOCTYPE(ar) OR DOCTYPE(cp) OR DOCTYPE(re))`. A start year: `AND PUBYEAR > <year before the start year>`.
 
 Export
 - Results page: select all, Export, sign in, choose BibTeX, tick Citation information, Bibliographical information, Abstract & keywords (Abstract, Author keywords, Indexed keywords), Export [read: X, F].
 - BibTeX has no funding details or "other information" (conference info, references) [read: X, F].
-- Up to 20,000 records per export for formats other than Mendeley and SciVal [read: X]. Larger result sets: split by year ranges in the query (e.g. add `AND PUBYEAR < 2018`, then `AND PUBYEAR > 2017`) and save `scopus_1.bib`, `scopus_2.bib`.
+- Up to 20,000 records per export for formats other than Mendeley and SciVal [read: X]. Save as `bib/scopus.bib`. Larger result sets: split by year ranges in the query (e.g. add `AND PUBYEAR < 2018`, then `AND PUBYEAR > 2017`) and save `bib/scopus_1.bib`, `bib/scopus_2.bib`.
 
 ## Web of Science Core Collection
 
@@ -84,11 +85,12 @@ Limits in the query
 - Nested limits such as `TS=(x) AND ((PY=(2010-2026) AND DT=(Article)) OR DT=(Review))` [unverified].
 - Limits on query length, number of terms or wildcards [unverified].
 - DOI field for an example-paper check: `DO=(10.1000/xyz)` [unverified].
+- Default limits (English; articles, conference papers and reviews): `AND LA=(English) AND DT=(Article OR "Proceedings Paper" OR Review)` [unverified, as LA and the DT values above]. If rejected, set Languages and Document Types with the results-page filters instead. A start year: `AND PY=(<start year>-<this year>)`.
 
 Export
 - Results page: Export, BibTeX, records from 1 to N, Record Content: Full Record, Export [secondary: L].
 - BibTeX export is available only to Core Collection (and Data Citation Index) subscribers [secondary: L].
-- Up to 1,000 records per export (raised from 500) [summary: N; secondary: L]. Larger sets: export records 1 to 1000, 1001 to 2000, ..., as `wos_1.bib`, `wos_2.bib`.
+- Up to 1,000 records per export (raised from 500) [summary: N; secondary: L]. Save as `bib/wos.bib`. Larger sets: export records 1 to 1000, 1001 to 2000, ..., as `bib/wos_1.bib`, `bib/wos_2.bib`.
 - Whether Full Record BibTeX includes the abstract and keywords [secondary: L says yes; check the first file].
 
 ## IEEE Xplore
@@ -105,7 +107,7 @@ Fields (Command Search, under Advanced Search)
 - Syntax: field name in double quotes, colon, value: `"Document Title":rfid` [summary: C].
 - `"Index Terms"` = Author Keywords + IEEE Terms + MeSH Terms [summary: C; A lists Author Keywords and IEEE Terms].
 - `"Abstract"` is a field [secondary: U]. Exact label of each field: pick from the Command Search field list [unverified for exact spelling]. Use `"Document Title"`, `"Abstract"`, `"Index Terms"`; never `"All Metadata"` or full text.
-- Write a block as `("Document Title":a OR "Abstract":a OR "Index Terms":a OR "Document Title":b ...)` or, if the interface accepts it, a field applied to a bracketed group [unverified: test with the user].
+- A field can't be applied to a bracketed OR group: the field name goes before every term or phrase [summary: C, checked 2026-12-17]. So write a block as `("Document Title":a OR "Abstract":a OR "Index Terms":a OR "Document Title":b ...)`. Each truncated term then uses one wildcard per field, so write a term's forms out (singular and plural) once the wildcard limit below is reached.
 
 Operators
 - `AND`, `OR`, `NOT`. In Command Search OR is applied first, then AND; parentheses change this [summary: C].
@@ -123,7 +125,8 @@ Limits
 - Language: no filter known [unverified]; leave it to screening.
 - DOI field for an example-paper check: `"DOI":10.1000/xyz` [unverified].
 - A limit for only some document types (e.g. a start year for primary studies only) can't be set with filters: use two searches (one per type group, each with its filters) and export each, or leave the limit to screening.
+- Default limits (English; articles, conference papers and reviews): results-page filters Content Type: Journals, Conferences, and a publication-year range for a start year. Language is left to screening.
 
 Export
-- Results page: select all on the page (or all results), Export, Citations, Format: BibTeX, Include: Citation & Abstract, Export [secondary: L]. Maximum records per export [unverified]; if the dialog caps it, export in batches `ieee_1.bib`, `ieee_2.bib`.
+- Results page: select all on the page (or all results), Export, Citations, Format: BibTeX, Include: Citation & Abstract, Export [secondary: L]. Maximum records per export [unverified]; if the dialog caps it, export in batches. Save as `bib/ieee.bib`; with one query per search, `bib/ieee_a.bib`, `bib/ieee_b.bib`, ...; batches add `_1`, `_2`.
 - Results per page: up to 100 [summary: IEEE search-preferences help].

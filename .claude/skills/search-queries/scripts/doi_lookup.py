@@ -1,6 +1,6 @@
 """Look up DOIs at doi.org and print what the registry says about each paper, as JSON.
 
-    .venv/bin/python .claude/skills/start-review/scripts/doi_lookup.py DOI [DOI ...]
+    .venv/bin/python .claude/skills/search-queries/scripts/doi_lookup.py DOI [DOI ...]
 
 Prints a JSON array with one record per input, in input order:
     input, doi (normalized), status (ok | not-found | error), first_author (surname), authors, year, title,

@@ -1,32 +1,27 @@
 # LiteratureTools
 
-Systematic literature reviews (SLRs) with Claude Code. A set of Claude Code skills in `.claude/skills/` runs a review with you one stage at a time: scope, search queries, title/abstract screening, collecting the full texts, and full-text screening. Claude drafts, deduplicates and screens; you decide at approval gates. Each review lives in its own folder in `reviews/`, tracked in git.
+Literature reviews with Claude Code. Skills turn a rough topic into research questions, inclusion criteria and simple database search queries, and (planned) screen what the searches find. Claude drafts and does the mechanical work; you make the decisions. [SKILLS.md](SKILLS.md) describes the skills, and [research_areas.md](research_areas.md) lists the topics under review.
 
-The skills are being built one at a time from [SLR_SKILLS_SPEC.md](SLR_SKILLS_SPEC.md).
+## Use
 
-## Tools
-
-Two helpers in `tools/` do mechanical work:
-
-- **[pdf2md](tools/pdf2md/README.md)** turns paper PDFs into markdown that Claude reads well: reading order, headings, tables, LaTeX equations, and a `<!-- page N -->` marker before every page, so quotes can cite a page. It runs Docling on an NVIDIA GPU (or slowly on the CPU) and has its own virtual environment because of PyTorch.
-- **[zotkit](tools/zotkit/README.md)** provides `zot`, which reads and edits a Zotero library through the zotero.org Web API (search, show, tags, collections, notes). It is optional: the review skills don't use it. It installs into the repo's `.venv/` and needs a Zotero API key in `.env`.
-
-```
-pdf2md convert pdfs/                  # pdfs/<citekey>.pdf -> cache/fulltext/<citekey>.md
-zot search "crowd simulation"         # find papers in your Zotero library
-```
+1. `/start-review <name> <a few sentences on the topic>` writes `reviews/<name>/scope.md` (the subject and research questions) and `criteria.md` (what is in and out). Read them, edit them, and set `status: approved` in both.
+2. `/search-queries <name>` writes `reviews/<name>/queries.md`. Run each query in its database, report the hit counts, and save the BibTeX exports in `reviews/<name>/bib/`.
+3. Screening skills come next (planned).
 
 ## Layout
 
 ```
-.claude/skills/    the SLR skills
-reviews/<name>/    one review: scope, queries, exports, merged.bib, rulebook, screening.csv (in git)
-pdfs/              the papers, one <citekey>.pdf each, shared by all reviews (git-ignored)
-pdfs/inbox/        downloaded PDFs waiting to be matched to a citation key
-cache/fulltext/    pdf2md's markdown, one <citekey>.md each (git-ignored)
-docs/paper-ids.md  citation keys, DOIs, and the PDF and full-text files
-tools/             pdf2md and zotkit, each with its own pyproject
-.env               Zotero credentials for zot (git-ignored; copy .env.example)
+.claude/skills/     the skills
+reviews/<name>/     one review: scope.md, criteria.md, queries.md, bib/
+research_areas.md   the topics under review and how they connect
+docs/paper-ids.md   citation keys, DOIs, PDF and full-text files
+pdfs/, cache/       PDFs and their full text, shared by all reviews (git-ignored)
+tools/              pdf2md and zotkit
 ```
 
-Papers are identified by citation key, `<firstauthor>_<year>_<titleword>` (e.g. `duives_2013_state`), with the DOI as the secondary ID. See [docs/paper-ids.md](docs/paper-ids.md).
+## Tools
+
+- **[pdf2md](tools/pdf2md/README.md)** converts paper PDFs to markdown with a `<!-- page N -->` marker before every page, so quotes can cite a page. It runs Docling on an NVIDIA GPU (slowly on the CPU) and has its own virtual environment.
+- **[zotkit](tools/zotkit/README.md)** provides `zot`, which reads and edits a Zotero library through the zotero.org Web API. Optional: the skills don't use it.
+
+The skills' scripts run with the repo's root `.venv`; set it up as in [tools/zotkit/README.md](tools/zotkit/README.md#setup-once-per-computer).
